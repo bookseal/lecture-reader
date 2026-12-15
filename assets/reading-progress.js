@@ -1,5 +1,5 @@
 // Stored separately per lecture so a reader can keep several books open.
-(() => {
+(async () => {
   const prefix = 'youtube-reading:progress:v1:';
   const read = slug => {
     try {
@@ -7,6 +7,24 @@
       return entry && typeof entry === 'object' ? entry : {};
     } catch { return {}; }
   };
+  let userMoved = false;
+  for (const event of ['wheel','pointerdown','keydown','touchstart'])
+    addEventListener(event, () => {userMoved = true}, {passive:true,once:true});
+  const account = window.readerAccount;
+  const session = await account?.session;
+  const usesAccount = slug => session?.signedIn && slug === 'llm-attention';
+  const remoteRecords = new Map();
+  let loadedRecords = false;
+  async function loadRecords() {
+    if (!session?.signedIn) return;
+    try {
+      const { records } = await account.progressRequest();
+      remoteRecords.clear();
+      for (const record of records) remoteRecords.set(record.slug, record);
+      loadedRecords = true;
+    } catch { loadedRecords = false; }
+  }
+  await loadRecords();
   const cards = [...document.querySelectorAll('a.book')];
   if (cards.length) {
     const recent = document.createElement('section');
@@ -17,7 +35,9 @@
     function refresh() {
       const entries = [];
       for (const card of cards) {
-        const entry = read(card.dataset.readingSlug);
+        const slug = card.dataset.readingSlug;
+        const entry = read(slug);
+        const remote = usesAccount(slug) ? remoteRecords.get(slug) : null;
         let status = card.querySelector('.reading-status');
         if (!status) {
           status = document.createElement('p');
@@ -32,30 +52,32 @@
         const completedCount = quizGate && legacyTopicIds ? visibleCorrect.length : entry.completedCount;
         const quizTotal = quizGate ? Number(card.dataset.readingQuizTotal || entry.quizTotal || 0) : entry.quizTotal;
         const done = quizGate && legacyTopicIds ? completedCount >= quizTotal : entry.done;
-        const hasProgress = quizGate ? entry.mode === 'quiz' && (completedCount > 0 || entry.quizVersion === 2) : Boolean(entry.updated);
-        const chapterLabel = entry.chapter ? entry.chapter + '장' : '도입부';
-        const position = entry.anchorText
-          ? (entry.anchorText.startsWith(chapterLabel) ? entry.anchorText : chapterLabel + ' · ' + entry.anchorText)
+        const hasProgress = remote?.position || (quizGate ? entry.mode === 'quiz' && (completedCount > 0 || entry.quizVersion === 2) : Boolean(entry.updated));
+        const location = remote?.position || entry;
+        const time = remote?.updated || entry.updated;
+        const chapterLabel = location.chapter ? location.chapter + '장' : '도입부';
+        const position = location.anchorText
+          ? (location.anchorText.startsWith(chapterLabel) ? location.anchorText : chapterLabel + ' · ' + location.anchorText)
           : chapterLabel;
         status.textContent = hasProgress
-          ? '마지막으로 읽은 날 ' + new Date(entry.updated).toLocaleDateString('ko-KR') +
+          ? '마지막으로 읽은 날 ' + new Date(time).toLocaleDateString('ko-KR') +
             ' · ' + (done ? '완독' : quizGate
-              ? `${completedCount}/${quizTotal}개 소주제 퀴즈 통과 · ${position}`
+              ? `${completedCount || 0}/${quizTotal}개 소주제 퀴즈 통과 · ${position}`
               : position + '까지 읽음')
           : '아직 안 읽음';
-        if (hasProgress && !done) entries.push({time:entry.updated, card, entry, position, quizGate, completedCount, quizTotal, legacyTopicIds});
+        if (hasProgress && !done) entries.push({time, card, entry, position, quizGate, completedCount, quizTotal, legacyTopicIds, remote});
       }
       const list = recent.querySelector('ul');
-      list.replaceChildren(...entries.sort((a,b) => b.time-a.time).map(({time,card,entry,position,quizGate,completedCount,quizTotal,legacyTopicIds}) => {
+      list.replaceChildren(...entries.sort((a,b) => b.time-a.time).map(({time,card,entry,position,quizGate,completedCount,quizTotal,legacyTopicIds,remote}) => {
         const item = document.createElement('li');
         const link = document.createElement('a');
         const anchor = quizGate && legacyTopicIds && entry.anchor?.startsWith('topic-quiz-') ? '' : entry.anchor;
-        link.href = card.href + (anchor ? '#' + encodeURIComponent(anchor) : '');
+        link.href = card.href + (!remote && anchor ? '#' + encodeURIComponent(anchor) : '');
         link.textContent = card.querySelector('h3').textContent;
         const meta = document.createElement('p');
         meta.className = 'meta';
         meta.textContent = card.querySelector('.episode-number').textContent + ' · ' +
-          (quizGate ? `${completedCount}/${quizTotal}개 소주제 퀴즈 통과 · ` : position + '까지 읽음 · ') +
+          (quizGate ? `${completedCount || 0}/${quizTotal}개 소주제 퀴즈 통과 · ` : '') + position + '까지 읽음 · ' +
           '마지막 저장 ' + new Date(time).toLocaleString('ko-KR');
         item.append(link, meta);
         return item;
@@ -63,7 +85,10 @@
       recent.hidden = entries.length === 0;
     }
     refresh();
-    addEventListener('pageshow', refresh);
+    addEventListener('pageshow', async event => {
+      if (event.persisted) await loadRecords();
+      refresh();
+    });
     addEventListener('storage', refresh);
     return;
   }
@@ -71,10 +96,45 @@
   const main = document.querySelector('main');
   if (!main || !document.querySelector('.sidebar-title')) return;
   const slug = document.documentElement.dataset.readingSlug;
+  const syncPosition = usesAccount(slug);
   const quizGate = slug === 'quantum-mechanics' || Boolean(main.querySelector('.topic-quiz'));
   let storageOK = true;
   const status = document.createElement('p');
   status.className = 'reading-record';
+  const syncStatus = document.createElement('p');
+  syncStatus.className = 'reading-record';
+  syncStatus.setAttribute('role', 'status');
+  let pendingPosition, sendingPosition = false;
+  async function sendPosition() {
+    if (sendingPosition) return;
+    sendingPosition = true;
+    if (!loadedRecords) await loadRecords();
+    while (loadedRecords && pendingPosition) {
+      const position = pendingPosition;
+      pendingPosition = null;
+      try {
+        const result = await account.progressRequest({ slug, position, positionRevision: remoteRecords.get(slug)?.positionRevision || 0 });
+        if (result.record) remoteRecords.set(slug, result.record);
+        else remoteRecords.delete(slug);
+        if (result.conflict) {
+          pendingPosition = null;
+          syncStatus.textContent = '다른 브라우저에서 저장한 읽기 위치를 유지했습니다.';
+        } else {
+          syncStatus.textContent = '계정에 읽기 위치를 저장했습니다.';
+        }
+      } catch {
+        pendingPosition ??= position;
+        break;
+      }
+    }
+    sendingPosition = false;
+    if (pendingPosition) syncStatus.textContent = '읽기 위치가 아직 계정에 저장되지 않았습니다.';
+  }
+  if (syncPosition) {
+    main.querySelector('.hero small').after(syncStatus);
+    syncStatus.textContent = loadedRecords ? '계정에 읽기 위치를 저장합니다.' : '계정 읽기 위치를 불러오지 못했습니다.';
+    addEventListener('online', sendPosition);
+  }
   const quizzes = [...main.querySelectorAll('section[id^="c"] .quiz')];
   const quizTotal = quizzes.length;
   const quizId = quiz => quiz.querySelector('h3[id],h4[id]')?.id;
@@ -217,6 +277,17 @@
     const next = anchors[lo] ? top(anchors[lo]) : document.documentElement.scrollHeight;
     const heading = anchor?.matches('section') ? anchor.querySelector('h2,h3') : anchor;
     const percent = Math.min(100, Math.max(0,Math.round(scrollY/end()*100)));
+    if (syncPosition) {
+      pendingPosition = {
+        anchor: anchor?.id || '',
+        anchorText: (heading?.textContent.trim().replace(/\s+/g, ' ') || '').slice(0, 300),
+        fraction: Math.min(1, Math.max(0, (y-start)/Math.max(1,next-start))),
+        chapter: Number(anchor?.closest('section[id]')?.id.match(/\d+/)?.[0]) || 0,
+      };
+      syncStatus.textContent = '계정에 읽기 위치를 저장하는 중입니다.';
+      void sendPosition();
+      return;
+    }
     if (quizGate) {
       const entry = read(slug);
       try {
@@ -237,11 +308,9 @@
   }
   // An explicit chapter link takes priority. Back/forward keeps browser history's position.
   const historyVisit = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
-  let userMoved = false, dirty = false, timer;
-  for (const event of ['wheel','pointerdown','keydown','touchstart'])
-    addEventListener(event, () => {userMoved = true}, {passive:true,once:true});
+  let dirty = false, timer;
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    const resume = quizGate ? saved.lastPosition : saved;
+    const resume = syncPosition ? remoteRecords.get(slug)?.position : quizGate ? saved.lastPosition : saved;
     if (!location.hash && !historyVisit && !userMoved && resume && Number.isFinite(resume.fraction)) {
       const index = anchors.findIndex(a => a.id === resume.anchor);
       if (!resume.anchor || index >= 0) {
@@ -252,9 +321,12 @@
     }
     update(() => ({}), {touch:!quizGate});
     const flush = () => { clearTimeout(timer); if (dirty) { dirty = false; checkpoint(); } };
-    addEventListener('scroll', () => {dirty=true; clearTimeout(timer); timer=setTimeout(flush,220)}, {passive:true});
+    addEventListener('scroll', () => {
+      if (syncPosition && !userMoved) return;
+      dirty=true; clearTimeout(timer); timer=setTimeout(flush,220);
+    }, {passive:true});
     addEventListener('pagehide',flush);
     document.addEventListener('visibilitychange',()=>{if(document.hidden) flush()});
-    if (location.hash || !saved.updated) checkpoint();
+    if (!syncPosition && (location.hash || !saved.updated)) checkpoint();
   }));
 })();
