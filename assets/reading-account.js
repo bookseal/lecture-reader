@@ -25,7 +25,7 @@
   }
 
   const session = sessionStatus();
-  window.readerAccount = { session, progressRequest };
+  window.readerAccount = { session, sessionStatus, progressRequest };
 
   function render(result) {
     if (!result?.available) return;

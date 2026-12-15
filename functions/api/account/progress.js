@@ -1,12 +1,16 @@
 import { privateHeaders, readerIdentity } from '../../_reader/access.js';
+import { manualCompletion, syncSlugs } from '../../_reader/progress-config.js';
 
 const response = (body, status = 200) => Response.json(body, { status, headers: privateHeaders });
-const fields = 'slug, position, position_revision, updated';
+const fields = 'slug, position, position_revision, updated, answers, correct_quizzes, done';
 const record = row => ({
   slug: row.slug,
   position: JSON.parse(row.position),
   positionRevision: row.position_revision,
   updated: row.updated,
+  answers: JSON.parse(row.answers),
+  correctQuizzes: JSON.parse(row.correct_quizzes),
+  done: Boolean(row.done),
 });
 
 function readingPosition(value) {
@@ -33,9 +37,39 @@ export async function onRequestPatch({ request, env }) {
   if (!identity) return response({}, 401);
   if (!env.READER_DB) return response({}, 503);
   const data = await request.json().catch(() => null);
+  if (!syncSlugs.includes(data?.slug)) return response({}, 400);
+
+  if (data.quiz) {
+    const { id, answer, correct } = data.quiz;
+    if (typeof id !== 'string' || !/^[a-z][\w-]{0,127}$/i.test(id) ||
+        typeof answer !== 'string' || !answer || answer.length > 2000 || typeof correct !== 'boolean') {
+      return response({}, 400);
+    }
+    const row = await env.READER_DB.prepare(`
+      INSERT INTO reading_progress (account_id, slug, answers, correct_quizzes, updated)
+      VALUES (?1, ?2, ?3, ?4, ?5)
+      ON CONFLICT (account_id, slug) DO UPDATE SET
+        answers = json_patch(reading_progress.answers, excluded.answers),
+        correct_quizzes = json_patch(reading_progress.correct_quizzes, excluded.correct_quizzes),
+        updated = excluded.updated
+      RETURNING ${fields}
+    `).bind(identity.subject, data.slug, JSON.stringify({ [id]: answer }),
+      JSON.stringify(correct ? { [id]: true } : {}), Date.now()).first();
+    return response({ record: record(row) });
+  }
+  if (typeof data.done === 'boolean') {
+    if (!manualCompletion.has(data.slug)) return response({}, 400);
+    const row = await env.READER_DB.prepare(`
+      INSERT INTO reading_progress (account_id, slug, done, updated) VALUES (?1, ?2, ?3, ?4)
+      ON CONFLICT (account_id, slug) DO UPDATE SET done = excluded.done, updated = excluded.updated
+      RETURNING ${fields}
+    `).bind(identity.subject, data.slug, Number(data.done), Date.now()).first();
+    return response({ record: record(row) });
+  }
+
   const position = readingPosition(data?.position);
   const revision = data?.positionRevision;
-  if (data?.slug !== 'llm-attention' || !position || !Number.isSafeInteger(revision) || revision < 0) {
+  if (!position || !Number.isSafeInteger(revision) || revision < 0) {
     return response({}, 400);
   }
 
