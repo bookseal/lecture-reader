@@ -1001,7 +1001,7 @@ return {spec:pairSpec,draw:pairDraw};})();
   const quizTotal = quizzes.length;
   const quizId = quiz => quiz.querySelector('h3[id],h4[id]')?.id;
   const tocProgress = [];
-  if (quizGate) {
+  if (quizTotal) {
     const quizIdsByAnchor = new Map();
     for (const quiz of quizzes) {
       const id = quizId(quiz);
@@ -1025,14 +1025,15 @@ return {spec:pairSpec,draw:pairDraw};})();
     }
   }
   let quizMeter, quizFill, quizCount;
-  function renderQuizProgress(entry=read(slug)) {
-    if (!quizMeter) return;
-    const completed = Math.min(quizTotal, Math.max(0, Number(entry.completedCount) || 0));
-    quizMeter.setAttribute('aria-valuenow', String(completed));
-    quizMeter.setAttribute('aria-valuemax', String(quizTotal));
-    quizMeter.setAttribute('aria-valuetext', `${quizTotal}개 중 ${completed}개 정답`);
-    quizFill.style.transform = `scaleX(${completed / Math.max(1, quizTotal)})`;
-    quizCount.textContent = `${completed}/${quizTotal}`;
+  function renderQuizProgress(entry) {
+    if (quizMeter) {
+      const completed = Math.min(quizTotal, Math.max(0, Number(entry.completedCount) || 0));
+      quizMeter.setAttribute('aria-valuenow', String(completed));
+      quizMeter.setAttribute('aria-valuemax', String(quizTotal));
+      quizMeter.setAttribute('aria-valuetext', `${quizTotal}개 중 ${completed}개 정답`);
+      quizFill.style.transform = `scaleX(${completed / Math.max(1, quizTotal)})`;
+      quizCount.textContent = `${completed}/${quizTotal}`;
+    }
     for (const {link, mark, ids} of tocProgress) {
       const completed = ids.every(id => entry.correctQuizzes?.[id] === true);
       mark.hidden = !completed;
@@ -1078,7 +1079,7 @@ return {spec:pairSpec,draw:pairDraw};})();
     for (const id of Object.keys(answers)) if (id.startsWith('topic-quiz-')) delete answers[id];
     for (const id of Object.keys(correctQuizzes)) if (id.startsWith('topic-quiz-')) delete correctQuizzes[id];
   }
-  if (quizGate) for (const quiz of main.querySelectorAll('.quiz')) {
+  for (const quiz of quizzes) {
     const id = quizId(quiz);
     const answer = answers[id];
     if (answer && [...quiz.querySelectorAll('.options button')].some(button =>
@@ -1086,6 +1087,9 @@ return {spec:pairSpec,draw:pairDraw};})();
   }
   const savedCount = Object.keys(correctQuizzes).length;
   renderQuizProgress({completedCount:savedCount, correctQuizzes});
+  if (!quizGate && savedCount !== Object.keys(saved.correctQuizzes || {}).length) {
+    update(entry => ({correctQuizzes:{...entry.correctQuizzes, ...correctQuizzes}}), {touch:false});
+  }
   if (quizGate && (saved.mode === 'quiz' || savedCount) &&
       (saved.mode !== 'quiz' || saved.quizVersion !== 2 || saved.quizTotal !== quizTotal || saved.completedCount !== savedCount ||
        saved.done !== (savedCount >= quizTotal) || savedCount !== Object.keys(saved.correctQuizzes || {}).length))
@@ -1098,11 +1102,12 @@ return {spec:pairSpec,draw:pairDraw};})();
     options.find(b => b.textContent.trim() === answers[id])?.click();
     for (const button of options) button.addEventListener('click', () => update(entry => {
       const answers = {...entry.answers,[id]:button.textContent.trim()};
-      if (!quizGate || button.dataset.right !== '1') return {answers};
+      if (button.dataset.right !== '1') return {answers};
+      const correctQuizzes = {...entry.correctQuizzes,[id]:true};
+      if (!quizGate) return {answers, correctQuizzes};
       const section = quiz.closest('section[id]');
       const topicHeading = quiz.dataset.topicAnchor ? document.getElementById(quiz.dataset.topicAnchor) : null;
       const chapterTitle = topicHeading?.textContent.trim() || section?.querySelector('h2')?.textContent.trim() || '';
-      const correctQuizzes = {...entry.correctQuizzes,[id]:true};
       const completedCount = Object.keys(correctQuizzes).length;
       const percent = Math.round(completedCount / Math.max(1,quizTotal) * 100);
       return {
