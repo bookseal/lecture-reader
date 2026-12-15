@@ -91,6 +91,7 @@ main { max-width: 850px; }
 #toc-list .active > .chapter-link, #toc-list a[aria-current=location] {
   background: var(--selected); color: var(--link);
 }
+#toc-list .toc-read-mark { color:#a9d4bf; font-weight:700; margin-inline-end:.35em; }
 a, #toc-list a:hover { color: var(--link); }
 .hero, section { border-color: var(--line); }
 .hero h1, section h2 { font-weight: 500; letter-spacing: -.035em; }
@@ -989,6 +990,33 @@ return {spec:pairSpec,draw:pairDraw};})();
   let storageOK = true;
   const status = document.createElement('p');
   status.className = 'reading-record';
+  const quizzes = [...main.querySelectorAll('section[id^="c"] .quiz')];
+  const quizTotal = quizzes.length;
+  const quizId = quiz => quiz.querySelector('h3[id],h4[id]')?.id;
+  const tocProgress = [];
+  if (quizGate) {
+    const quizIdsByAnchor = new Map();
+    for (const quiz of quizzes) {
+      const id = quizId(quiz);
+      if (!id) continue;
+      for (const anchor of [quiz.closest('section[id]').id, quiz.dataset.topicAnchor, id]) {
+        if (!anchor) continue;
+        if (!quizIdsByAnchor.has(anchor)) quizIdsByAnchor.set(anchor, []);
+        quizIdsByAnchor.get(anchor).push(id);
+      }
+    }
+    for (const link of document.querySelectorAll('#toc-list a[href^="#"]')) {
+      const ids = quizIdsByAnchor.get(link.hash.slice(1));
+      if (!ids) continue;
+      const mark = document.createElement('span');
+      mark.className = 'toc-read-mark';
+      mark.setAttribute('aria-hidden', 'true');
+      mark.textContent = '✓';
+      mark.hidden = true;
+      link.prepend(mark);
+      tocProgress.push({link, mark, ids});
+    }
+  }
   let quizMeter, quizFill, quizCount;
   function renderQuizProgress(entry=read(slug)) {
     if (!quizMeter) return;
@@ -998,6 +1026,12 @@ return {spec:pairSpec,draw:pairDraw};})();
     quizMeter.setAttribute('aria-valuetext', `${quizTotal}개 중 ${completed}개 정답`);
     quizFill.style.transform = `scaleX(${completed / Math.max(1, quizTotal)})`;
     quizCount.textContent = `${completed}/${quizTotal}`;
+    for (const {link, mark, ids} of tocProgress) {
+      const completed = ids.every(id => entry.correctQuizzes?.[id] === true);
+      mark.hidden = !completed;
+      if (completed) link.setAttribute('aria-description', '읽기 완료');
+      else link.removeAttribute('aria-description');
+    }
   }
   const finish = document.createElement('button');
   finish.type = 'button';
@@ -1020,7 +1054,6 @@ return {spec:pairSpec,draw:pairDraw};})();
     finish.onclick = () => update(entry => ({done:!entry.done}));
   }
 
-  const quizTotal = main.querySelectorAll('section[id^="c"] .quiz').length;
   if (quizGate) {
     document.body.classList.add('reading-quiz-enabled');
     const progress = document.createElement('div');
@@ -1039,20 +1072,20 @@ return {spec:pairSpec,draw:pairDraw};})();
     for (const id of Object.keys(correctQuizzes)) if (id.startsWith('topic-quiz-')) delete correctQuizzes[id];
   }
   if (quizGate) for (const quiz of main.querySelectorAll('.quiz')) {
-    const id = quiz.querySelector('h3[id],h4[id]')?.id;
+    const id = quizId(quiz);
     const answer = answers[id];
     if (answer && [...quiz.querySelectorAll('.options button')].some(button =>
       button.dataset.right === '1' && button.textContent.trim() === answer)) correctQuizzes[id] = true;
   }
   const savedCount = Object.keys(correctQuizzes).length;
-  renderQuizProgress({completedCount:savedCount});
+  renderQuizProgress({completedCount:savedCount, correctQuizzes});
   if (quizGate && (saved.mode === 'quiz' || savedCount) &&
       (saved.mode !== 'quiz' || saved.quizVersion !== 2 || saved.quizTotal !== quizTotal || saved.completedCount !== savedCount ||
        saved.done !== (savedCount >= quizTotal) || savedCount !== Object.keys(saved.correctQuizzes || {}).length))
     update(entry => ({mode:'quiz', quizVersion:2, answers, correctQuizzes, quizTotal, completedCount:savedCount, done:savedCount >= quizTotal,
       ...(entry.anchor?.startsWith('topic-quiz-') ? {anchor:'', anchorText:'', anchorTag:'', chapter:0} : {})}), {touch:false});
   for (const quiz of main.querySelectorAll('.quiz')) {
-    const id = quiz.querySelector('h3[id],h4[id]')?.id;
+    const id = quizId(quiz);
     if (!id) continue;
     const options = [...quiz.querySelectorAll('.options button')];
     options.find(b => b.textContent.trim() === answers[id])?.click();

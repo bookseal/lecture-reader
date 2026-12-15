@@ -25,6 +25,7 @@ main { max-width: 850px; }
 #toc-list .active > .chapter-link, #toc-list a[aria-current=location] {
   background: var(--selected); color: var(--link);
 }
+#toc-list .toc-read-mark { color:#a9d4bf; font-weight:700; margin-inline-end:.35em; }
 a, #toc-list a:hover { color: var(--link); }
 .hero, section { border-color: var(--line); }
 .hero h1, section h2 { font-weight: 500; letter-spacing: -.035em; }
