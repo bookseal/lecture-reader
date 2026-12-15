@@ -94,6 +94,8 @@ body {
 main { max-width: 850px; }
 #contents, .nav-head { background: var(--page); border-color: var(--line); }
 .sidebar-title { font-size: 16px; line-height: 1.6; }
+.reading-account { margin-top: .65rem; font-size: .875rem; }
+.reading-account button { font: inherit; }
 #toc-list { color: var(--muted); }
 #toc-list ul { border-color: var(--line); }
 #toc-list a { color: var(--muted); }
@@ -3687,7 +3689,50 @@ THE SOFTWARE.
   const menu=document.querySelector('.lab-menu');
   if(menu){const select=menu.querySelector('select'),link=menu.querySelector('a');select.addEventListener('change',()=>link.href=select.value)}
 })();
-</script><!-- end lab runtime --><script id="reading-progress">
+</script><!-- end lab runtime --><script id="reading-account">
+(() => {
+  const header = document.querySelector('main .hero, main > header');
+  if (!header || !['http:', 'https:'].includes(location.protocol)) return;
+
+  async function render() {
+    try {
+      const response = await fetch('/api/reader-session', { cache: 'no-store' });
+      if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
+      const session = await response.json();
+      if (!session.available) return;
+
+      const actions = document.createElement('div');
+      actions.className = 'reading-account';
+      const next = () => location.pathname + location.search + location.hash;
+      if (session.signedIn) {
+        const form = document.createElement('form');
+        form.method = 'post';
+        form.action = '/api/account/logout';
+        const destination = document.createElement('input');
+        destination.type = 'hidden';
+        destination.name = 'next';
+        form.addEventListener('submit', () => { destination.value = next(); });
+        const button = document.createElement('button');
+        button.textContent = '로그아웃';
+        form.append(destination, button);
+        actions.append(form);
+      } else {
+        const login = document.createElement('a');
+        login.textContent = '로그인';
+        const link = () => '/api/account/login?' + new URLSearchParams({ next: next() });
+        login.href = link();
+        login.addEventListener('click', () => { login.href = link(); });
+        actions.append(login);
+      }
+      header.querySelector('.reading-account')?.remove();
+      header.append(actions);
+    } catch {}
+  }
+
+  render();
+  addEventListener('pageshow', event => { if (event.persisted) render(); });
+})();
+</script><script id="reading-progress">
 // Stored separately per lecture so a reader can keep several books open.
 (() => {
   const prefix = 'youtube-reading:progress:v1:';

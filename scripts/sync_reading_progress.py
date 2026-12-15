@@ -12,7 +12,7 @@ def sync(page):
     scripts = []
     if page == root / 'index.html' or 'data-reading-slug="llm-pretraining"' in html:
         scripts.append('llm-merged-progress')
-    scripts.append('reading-progress')
+    scripts.extend(('reading-account', 'reading-progress'))
     for name in scripts:
         html = re.sub(rf'<script id="{name}">.*?</script>', '', html, flags=re.S)
         script = f'<script id="{name}">\n' + (root / 'assets' / f'{name}.js').read_text() + '</script>'

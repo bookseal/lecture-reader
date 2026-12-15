@@ -19,6 +19,8 @@ body {
 main { max-width: 850px; }
 #contents, .nav-head { background: var(--page); border-color: var(--line); }
 .sidebar-title { font-size: 16px; line-height: 1.6; }
+.reading-account { margin-top: .65rem; font-size: .875rem; }
+.reading-account button { font: inherit; }
 #toc-list { color: var(--muted); }
 #toc-list ul { border-color: var(--line); }
 #toc-list a { color: var(--muted); }
