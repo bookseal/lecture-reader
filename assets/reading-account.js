@@ -11,13 +11,19 @@
   }
 
   async function progressRequest(change) {
+    const reader = await session;
+    if (!reader?.account) throw new Error('Reader account unavailable');
     const response = await fetch('/api/account/progress', {
       method: change ? 'PATCH' : 'GET',
-      headers: { 'X-Requested-With': 'XMLHttpRequest', ...(change && { 'Content-Type': 'application/json' }) },
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-Reader-Account': reader.account,
+        ...(change && { 'Content-Type': 'application/json' }),
+      },
       body: change ? JSON.stringify(change) : undefined,
       cache: 'no-store',
       redirect: 'error',
-      keepalive: Boolean(change),
+      keepalive: Boolean(change && !change.import),
       signal: AbortSignal.timeout(7000),
     });
     if (!response.ok && response.status !== 409) throw new Error('Reading records unavailable');

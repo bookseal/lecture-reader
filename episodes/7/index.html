@@ -85,7 +85,7 @@ body {
 main { max-width: 850px; }
 #contents, .nav-head { background: var(--page); border-color: var(--line); }
 .sidebar-title { font-size: 16px; line-height: 1.6; }
-.reading-account { margin-top: .65rem; font-size: .875rem; }
+.reading-account { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem .8rem; margin-top:.65rem; font-size:.875rem; }
 .reading-account button { font: inherit; }
 #toc-list { color: var(--muted); }
 #toc-list ul { border-color: var(--line); }
@@ -1081,13 +1081,19 @@ return {spec:pairSpec,draw:pairDraw};})();
   }
 
   async function progressRequest(change) {
+    const reader = await session;
+    if (!reader?.account) throw new Error('Reader account unavailable');
     const response = await fetch('/api/account/progress', {
       method: change ? 'PATCH' : 'GET',
-      headers: { 'X-Requested-With': 'XMLHttpRequest', ...(change && { 'Content-Type': 'application/json' }) },
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-Reader-Account': reader.account,
+        ...(change && { 'Content-Type': 'application/json' }),
+      },
       body: change ? JSON.stringify(change) : undefined,
       cache: 'no-store',
       redirect: 'error',
-      keepalive: Boolean(change),
+      keepalive: Boolean(change && !change.import),
       signal: AbortSignal.timeout(7000),
     });
     if (!response.ok && response.status !== 409) throw new Error('Reading records unavailable');
@@ -1237,6 +1243,55 @@ return {spec:pairSpec,draw:pairDraw};})();
       recent.hidden = entries.length === 0;
     }
     refresh();
+    if (session?.signedIn) {
+      const imports = [];
+      for (const card of cards) {
+        const slug = card.dataset.readingSlug;
+        if (!usesAccount(slug)) continue;
+        const entry = read(slug);
+        const quizGate = card.dataset.readingQuizGate === 'true' || slug === 'quantum-mechanics';
+        const legacyQuiz = quizGate && entry.quizVersion !== 2;
+        const currentIds = value => Object.fromEntries(Object.entries(value || {})
+          .filter(([id]) => !legacyQuiz || !id.startsWith('topic-quiz-')));
+        const answers = currentIds(entry.answers);
+        const correctQuizzes = currentIds(entry.correctQuizzes);
+        const resume = entry.lastPosition || entry;
+        const position = resume.anchor && !(legacyQuiz && resume.anchor.startsWith('topic-quiz-')) ? {
+          anchor: resume.anchor,
+          anchorText: String(resume.anchorText || '').slice(0, 300),
+          chapter: Number(resume.chapter || resume.anchor.match(/^c(\d+)/)?.[1] || entry.chapter) || 0,
+          fraction: Math.min(1, Math.max(0, Number(resume.fraction) || 0)),
+        } : undefined;
+        const done = !quizGate && typeof entry.done === 'boolean' ? entry.done : undefined;
+        if (position || done !== undefined || Object.keys(answers).length || Object.keys(correctQuizzes).length) {
+          imports.push({ slug, import: { position, answers, correctQuizzes, done, updated: entry.updated } });
+        }
+      }
+      const actions = document.querySelector('header .reading-account');
+      if (actions && imports.length) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = '이 브라우저의 기록 가져오기';
+        const message = document.createElement('span');
+        message.setAttribute('role', 'status');
+        actions.append(button, message);
+        button.addEventListener('click', async () => {
+          button.disabled = true;
+          message.textContent = '브라우저 기록을 계정에 가져오는 중입니다.';
+          try {
+            for (const change of imports) {
+              const { record } = await account.progressRequest(change);
+              remoteRecords.set(record.slug, record);
+            }
+            message.textContent = '브라우저 기록을 계정에 가져왔습니다.';
+          } catch {
+            button.disabled = false;
+            message.textContent = '일부 기록을 가져오지 못했습니다. 다시 시도할 수 있습니다.';
+          }
+          refresh();
+        });
+      }
+    }
     addEventListener('pageshow', refresh);
     addEventListener('storage', refresh);
     return;
@@ -1290,6 +1345,7 @@ return {spec:pairSpec,draw:pairDraw};})();
     main.querySelector('.hero small').after(syncStatus);
     syncStatus.textContent = loadedRecords ? '계정에 읽기 기록을 저장합니다.' : '계정 읽기 기록을 불러오지 못했습니다.';
     addEventListener('online', sendChanges);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && pending.length) void sendChanges(); });
   }
   const quizzes = [...main.querySelectorAll('section[id^="c"] .quiz')];
   const quizTotal = quizzes.length;
@@ -1393,6 +1449,10 @@ return {spec:pairSpec,draw:pairDraw};})();
   }
   const savedCount = Object.keys(correctQuizzes).length;
   renderQuizProgress({completedCount:savedCount, correctQuizzes});
+  if (syncProgress && savedCount > Object.keys(saved.correctQuizzes || {}).length) {
+    // Older browser records can contain a correct choice without a completion flag.
+    enqueue({ import: { correctQuizzes, updated: saved.updated } });
+  }
   if (!syncProgress && !quizGate && savedCount !== Object.keys(saved.correctQuizzes || {}).length) {
     update(entry => ({correctQuizzes:{...entry.correctQuizzes, ...correctQuizzes}}), {touch:false});
   }
