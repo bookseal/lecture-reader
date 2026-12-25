@@ -235,15 +235,19 @@
       tocProgress.push({link, mark, ids});
     }
   }
-  let quizMeter, quizFill, quizCount;
+  let quizMeter, quizFill;
   function renderQuizProgress(entry) {
     if (quizMeter) {
-      const completed = Math.min(quizTotal, Math.max(0, Number(entry.completedCount) || 0));
-      quizMeter.setAttribute('aria-valuenow', String(completed));
+      const attempted = quizzes.filter(quiz => {
+        const answer = entry.answers?.[quizId(quiz)];
+        return answer && [...quiz.querySelectorAll('.options button')].some(
+          button => button.textContent.trim() === answer
+        );
+      }).length;
+      quizMeter.setAttribute('aria-valuenow', String(attempted));
       quizMeter.setAttribute('aria-valuemax', String(quizTotal));
-      quizMeter.setAttribute('aria-valuetext', `${quizTotal}개 중 ${completed}개 정답`);
-      quizFill.style.transform = `scaleX(${completed / Math.max(1, quizTotal)})`;
-      quizCount.textContent = `${completed}/${quizTotal}`;
+      quizMeter.setAttribute('aria-valuetext', `${quizTotal}개 중 ${attempted}개 응답`);
+      quizFill.style.transform = `scaleX(${attempted / quizTotal})`;
     }
     for (const {link, mark, ids} of tocProgress) {
       const completed = ids.every(id => entry.correctQuizzes?.[id] === true);
@@ -285,15 +289,14 @@
     };
   }
 
-  if (quizGate) {
+  if (quizTotal) {
     document.body.classList.add('reading-quiz-enabled');
     const progress = document.createElement('div');
     progress.className = 'reading-quiz-progress';
-    progress.innerHTML = '<div class="reading-quiz-progress__track" role="progressbar" aria-label="맞힌 퀴즈" aria-valuemin="0"><span></span></div><output class="reading-quiz-progress__count" aria-live="polite"></output>';
+    progress.innerHTML = '<div class="reading-quiz-progress__track" role="progressbar" aria-label="답을 제출한 퀴즈" aria-valuemin="0"><span></span></div>';
     document.body.append(progress);
     quizMeter = progress.querySelector('[role="progressbar"]');
     quizFill = progress.querySelector('.reading-quiz-progress__track span');
-    quizCount = progress.querySelector('output');
   }
   const saved = syncProgress ? accountRecord() : read(slug);
   const answers = {...(saved.answers || {})};
@@ -309,7 +312,7 @@
       button.dataset.right === '1' && button.textContent.trim() === answer)) correctQuizzes[id] = true;
   }
   const savedCount = Object.keys(correctQuizzes).length;
-  renderQuizProgress({completedCount:savedCount, correctQuizzes});
+  renderQuizProgress({answers, correctQuizzes});
   if (syncProgress && savedCount > Object.keys(saved.correctQuizzes || {}).length) {
     // Older browser records can contain a correct choice without a completion flag.
     enqueue({ import: { correctQuizzes, updated: saved.updated } });
