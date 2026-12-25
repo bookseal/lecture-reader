@@ -1,9 +1,10 @@
-import { attach, burst, target } from './activity.js?v=folio1';
-import { prepare, mountFolio } from './folio.js';
+import { trialScene } from './plays/casting.js';
+import { attach, burst, target } from './activity.js?v=cast2';
+import { prepare, mountFolio } from './folio.js?v=cast2';
 import { createStudio } from './studio.js?v=stories3';
 import { room, accents } from './rooms.js?v=stories3';
-import { launch, waves, spin, detector } from './motion.js?v=folio1';
-import { project } from './project.js?v=folio1';
+import { launch, waves, spin, detector } from './motion.js?v=cast2';
+import { project } from './project.js?v=cast2';
 
 const episode = +document.querySelector('[data-immersive]').dataset.immersive;
 const selector =
@@ -91,7 +92,7 @@ function paint(now) {
       }
       function render(draw) {
         engine.render(v.ctx, v, (k) => {
-          room(k, v);
+          if (!v.trial && (!v.play || v.game)) room(k, v);
           draw(k);
         });
       }
@@ -330,13 +331,8 @@ function mount(v) {
         refresh();
       });
   }
-  v.draw = (k) => {
-    const t = v.clip ? (v.clipMoment ?? el.currentTime / (el.duration || 9)) : Number(el.dataset.time) || 0;
-    if (v.trial) {
-      const { task, i, u } = v.trial;
-      task.draw(k, i, u);
-      if (!v.launch && u < 0.63) burst(k, 0, 0, -1, u / 0.63, v.accent);
-    } else if (v.launch) {
+  v.drawRaw = (k, t) => {
+    if (v.launch) {
       launch(k, v, t);
       target(k, v);
     } else if (v.wave) waves(k, t);
@@ -346,6 +342,16 @@ function mount(v) {
       v.storyTime = v.moment();
       if (!v.illustrate || v.game || v.illustrate(k, v, v.storyTime) === false) project(k, v);
     }
+  };
+  v.draw = (k) => {
+    const t = v.clip ? (v.clipMoment ?? el.currentTime / (el.duration || 9)) : Number(el.dataset.time) || 0;
+    if (v.trial) {
+      const { i, u } = v.trial;
+      trialScene(k, v, i, u);
+      if (!v.launch && u < 0.63) burst(k, 0, 0, -1, u / 0.63, v.accent);
+    } else if (v.play && !v.game) {
+      v.play.draw(k, v, v.moment());
+    } else v.drawRaw(k, t);
     if (v.spark < 1) burst(k, 0, 0, 1, v.spark, v.accent);
   };
   attach(v);

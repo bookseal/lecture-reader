@@ -4,7 +4,7 @@ import {buildBench,toolkit} from './bench.js';
 
 export async function openWorld(key,desktop,inline) {
   const language=['pre','fine','series'].includes(key)||/^ep(12|14)-/.test(key);
-  const data=inline?null:language?await import('./llm.js'):await import('./topics.js');
+  const data=inline?null:language?await import('./llm.js?v=cast2'):await import('./topics.js');
   const notes=inline?{[key]:inline.notes}:language?data.worldNotes:data.topicNotes;
   if(!notes[key])return;
   const build=inline?inline.build:language?data.buildLLM:data.buildTopic;
@@ -61,10 +61,12 @@ export async function openWorld(key,desktop,inline) {
       const state=read(key);
       const nextSignature=moving?'':JSON.stringify(state);
       if(shower(now)||moving||dirty||signature!==nextSignature||scene.background!==previousBackground){
-        if(state)update(state,simTime);
+        // A manual setting can move the corresponding instrument briefly,
+        // even while the lesson clock is stopped.
+        const settling=state && update(state,simTime)===true;
         meter(state);
         renderer.render(scene,camera);
-        signature=nextSignature;previousBackground=scene.background;dirty=false;
+        signature=nextSignature;previousBackground=scene.background;dirty=settling;
       }
       stage.dataset.ready='true';
     }

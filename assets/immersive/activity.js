@@ -1,14 +1,14 @@
-import { cue, soundButton } from './feedback.js?v=stories3';
-import { language } from './language.js?v=stories3';
-import { people } from './people.js';
-import { science } from './science.js';
-import { launch } from './motion.js?v=folio1';
+import { cue, soundButton } from './feedback.js?v=cast2';
+import { language } from './language.js?v=cast2';
+import { people } from './people.js?v=cast2';
+import { science } from './science.js?v=cast2';
+import { launch } from './motion.js?v=cast2';
 
-import { intro } from './intro.js?v=folio1';
-import { tokens } from './tokens.js?v=folio1';
-import { transform } from './transform.js?v=folio1';
-import { outputs } from './outputs.js?v=folio1';
-import { pretrain } from './pretrain.js?v=folio1';
+import { intro } from './intro.js?v=cast2';
+import { tokens } from './tokens.js?v=cast2';
+import { transform } from './transform.js?v=cast2';
+import { outputs } from './outputs.js?v=cast2';
+import { pretrain } from './pretrain.js?v=cast2';
 
 export const chapters = {
   12: { 1: language({ episode: 12 }), ...pretrain },
@@ -30,7 +30,7 @@ export function lesson(v) {
 function shooting(v) {
   return {
     question:
-      '두 공을 나란히 쏘면 어디에 닿을까요? 주황색 공만 아래로 당겨서 오른쪽 노란 고리에 넣어 보세요.',
+      '공 두 개를 같은 높이에서 오른쪽으로 쏘는 연습장이에요. 두 공은 같은 빠르기로 출발해요. 민트색 공은 그대로 두고 주황색 공만 아래로 당길 수 있어요. 힘을 조절한 뒤 두 공을 발사해 주황색 공을 고리에 넣어 보세요.',
     choices: [{ label: '두 공 발사' }],
     draw(k, i, u) {
       const t = Math.min(1, u / 0.75),

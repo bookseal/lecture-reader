@@ -50,7 +50,28 @@ const melodies = {
 };
 export function cue(type) {
   if (!enabled || document.hidden || audio?.state !== 'running') return;
-  if (type === 'page') {
+  if (type === 'drop') {
+    note(411, 1034, 0, 0.139, 0.12);
+    note(686, 418, 0.119, 0.231, 0.064);
+    brush(480, 2680, 0.013, 0.26, 0.06);
+  } else if (type === 'footsteps') {
+    for (const t of [0, 0.167]) {
+      brush(531, 116, t, 0.119, 0.163);
+      note(138, 67, t, 0.09, 0.101, 'triangle');
+    }
+  } else if (type === 'shutter') {
+    for (const t of [0, 0.076]) {
+      brush(6104, 524, t, 0.064, 0.26);
+      note(553, 73, t, 0.058, 0.092, 'triangle');
+    }
+  } else if (type === 'chime') {
+    for (const [t, hz] of [
+      [0, 436],
+      [0.103, 654],
+      [0.194, 872],
+    ])
+      note(hz, hz, t, 0.45, 0.054);
+  } else if (type === 'page') {
     brush(800, 5300, 0, 0.32, 0.22);
     brush(3900, 680, 0.13, 0.19, 0.14);
   } else if (type === 'stamp' || type === 'fire') {

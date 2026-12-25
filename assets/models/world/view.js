@@ -20,7 +20,7 @@ async function start() {
   if (started || !desktop.matches) return;
   started=true;
   try {
-    const {openWorld}=await import('./view-stage.js');
+    const {openWorld}=await import('./view-stage.js?v=cast2');
     let key=script.dataset.world;
     if(key==='ep12-stations') {
       const name=new URLSearchParams(location.search).get('lab');

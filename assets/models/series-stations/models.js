@@ -31,7 +31,7 @@ const weights = {
         +box(144+base*40,y,exp*w*40*Math.max(0,p*2-1),24,mint,2)+t(506,y+19,total+'점 · '+(total>=5?'통과':'대기'));
     });
     shapes+=line(344,74,344,244,gold,'5 4')+t(344,267,'통과선 5점','','middle');
-    return [shapes, `지원자 ${passed}명이 통과합니다`, `경험이 3점인 나는 가중치가 0.5만 커져도 총점이 1.5점 오릅니다. 현재 가중치는 ${w}이고 나의 총점은 ${2+3*w}점입니다.`, {people,w}];
+    return [shapes, `지원자 ${passed}명이 통과합니다`, `경험 점수가 3점인 지원자 ‘나’는 가중치가 0.5만 커져도 총점이 1.5점 오릅니다. 현재 가중치는 ${w}이고 ‘나’의 총점은 ${2+3*w}점입니다.`, {people,w}];
   }
 };
 
@@ -99,7 +99,7 @@ const positions = {
 
 const attention = {
   label:'질의 벡터',options:['[2, 0]','[1, 1]','[0, 2]','[−1, 1]'],
-  assumption:'두 성분의 키와 질의, 한 성분의 값으로 만든 단일 헤드입니다. 점수는 내적 ÷ √2, 가중치는 그 점수의 소프트맥스입니다.',
+  assumption:'각 말에는 찾는 조건과 맞춰 볼 표지인 ‘키’가 붙어 있어요. 여기서는 조건과 표지에 수를 두 개씩 쓰고, 실제로 가져올 값에는 수를 하나만 썼어요. 점수는 내적 ÷ √2, 가중치는 그 점수의 소프트맥스입니다.',
   scene(i,p) {
     const q=[[2,0],[1,1],[0,2],[-1,1]][i], keys=[[1,0],[0,1],[-1,1]], values=[2,5,9];
     const scores=keys.map(k=>(q[0]*k[0]+q[1]*k[1])/Math.sqrt(2)), probs=softmax(scores);
@@ -113,7 +113,7 @@ const attention = {
     });
     const result=values.reduce((r,v,j)=>r+v*probs[j],0);
     shapes+=line(484,243,610,243,gold)+t(484,272,'합계 '+result.toFixed(2),'head');
-    return [shapes, `값을 가중치만큼 섞은 출력은 ${result.toFixed(2)}입니다`, '점수가 큰 키일수록 그 자리에 대응하는 값이 출력에 많이 들어갑니다. 질의를 바꾸면 입력에 있던 값 2, 5, 9를 그대로 두고도 다른 출력을 만듭니다.',{probs,values,result}];
+    return [shapes, `세 수를 섞은 결과는 ${result.toFixed(2)}입니다`, '청록색 막대가 긴 줄을 찾아보세요. 그 줄의 수를 더 큰 비율로 섞어요. 맨 오른쪽에 적힌 세 곱셈의 결과를 더하면 아래의 합계가 나와요.',{probs,values,result}];
   }
 };
 
@@ -211,8 +211,8 @@ const instruction = {
   assumption:'같은 공지를 바탕으로 만든 가상 훈련 예입니다. 실제로 모델을 학습시키지는 않습니다. 모범 답을 다음 토큰으로 예측하는 예시 형식을 살펴봅니다.',
   scene(i,p) {
     const prompts=['도서관은 5월 3일','공지의 핵심을 한 문장으로 줄이세요.','공지에 나온 날짜만 적으세요.','공지를 친구에게 보내는 말로 바꾸세요.'];
-    const examples=['에 문을 쉽니다.','5월 3일 도서관 휴관.','5월 3일','도서관이 5월 3일에 쉰대.'];
-    const source='도서관은 5월 3일에 문을 쉽니다.';
+    const examples=['에 쉽니다.','5월 3일 도서관 휴관.','5월 3일','도서관이 5월 3일에 쉰대.'];
+    const source='도서관은 5월 3일에 쉽니다.';
     let shapes=labels('응답의 모양을 정하는 훈련 예','같은 사실을 유지하면서 요청에 맞춰 모범 답이 어떻게 바뀌는지 관찰하세요.');
     const rows=[[i?'요청':'앞 문장',prompts[i]],['자료',i?source:'별도 자료 없음'],[i?'모범 답':'다음 부분',examples[i]]];
     rows.forEach(([name,v],j)=>{

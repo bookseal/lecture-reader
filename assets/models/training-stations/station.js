@@ -1,4 +1,4 @@
-import {models} from './models.js';
+import {models} from './models.js?v=cast2';
 
 const $ = id => document.getElementById(id);
 const slug = new URLSearchParams(location.search).get('lab');

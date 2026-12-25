@@ -437,19 +437,36 @@ body :is(.lab-visual, .atlas-canvas):has(> .rw) {
 }
 .rw .rw-intro {
   font:
-    15px/1.56 system-ui,
+    16px/1.74 system-ui,
     sans-serif;
   word-break: keep-all;
   overflow-wrap: anywhere;
-  padding: 14px 17px;
-  background: #122b3e;
-  color: #e5f1ff;
+
+  color: #f7f1e6;
+  letter-spacing: -0.012em;
+  background: #142636;
+  padding: 17px 20px 18px;
+  text-wrap: pretty;
+}
+.rw .rw-intro[hidden] {
+  display: none;
 }
 .rw .rw-intro strong {
   display: block;
-  color: #89ffe2;
-  font-size: 17px;
-  margin-bottom: 4px;
+  font-size: 19px;
+  color: #ffcf81;
+  margin-bottom: 6px;
+  line-height: 1.36;
+}
+@container (max-width:450px) {
+  .rw .rw-intro {
+    font-size: 15px;
+    line-height: 1.66;
+    padding: 13px 14px;
+  }
+  .rw .rw-intro strong {
+    font-size: 17px;
+  }
 }
 .rw .rw-transport {
   display: flex;

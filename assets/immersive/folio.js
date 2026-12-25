@@ -1,12 +1,13 @@
+import { loadPlays, direct, trialScene } from './plays/casting.js';
 // One page-turn control over the actual lesson clock. The four miniatures are
 // evaluated from the model, never by seeking the live player or saving images.
-import { cue } from './feedback.js?v=stories3';
-import { project } from './project.js?v=folio1';
-import { launch, waves, detector, spin, filters, flip } from './motion.js?v=folio1';
+import { cue } from './feedback.js?v=cast2';
+import { project } from './project.js?v=cast2';
+import { launch, waves, detector, spin, filters, flip } from './motion.js?v=cast2';
 import { bench } from './tales/bench.js';
 import { opening } from './tales/openings.js';
 import { book12 } from './book12.js';
-import { bookWords } from './bookWords.js';
+import { bookWords } from './bookWords.js?v=cast2';
 import { bookReason } from './bookReason.js';
 
 let story9, define9, labStory, crossing;
@@ -31,6 +32,7 @@ function make(parent, tag, css, text) {
 // can move a figure. The Atlas order includes initially hidden alternatives.
 export async function prepare(episode) {
   if (readings[episode]) return;
+  await loadPlays(episode);
   if (episode === 9) {
     ({ story9 } = await import('./story9.js'));
     ({ define9 } = await import('./define9.js'));
@@ -38,7 +40,8 @@ export async function prepare(episode) {
   if (episode === 7) ({ crossing } = await import('./crossing.js'));
   if (episode >= 3 && episode <= 8) ({ labStory } = await import('./labStory.js'));
   const pairs = [...document.querySelectorAll('.atlas-pair')];
-  const seen = new Map();
+  const seen = new Map(),
+    visits = new Map();
   const [atlas, seq] = await Promise.all([
     import('./tales/atlas' + episode + '.js').then((m) => m.default),
     episode <= 8 ? import('./tales/seq' + episode + '.js').then((m) => m.default) : [],
@@ -46,6 +49,7 @@ export async function prepare(episode) {
   pairs.forEach((pair, n) => {
     for (const el of pair.querySelectorAll('svg[data-kind]')) {
       const start = el.dataset.kind === 'definition' ? 4 : 0;
+      el.ordinal = n + 1;
       el.storyCopy = atlas[n]?.slice(start, start + 4);
     }
   });
@@ -54,7 +58,10 @@ export async function prepare(episode) {
     const key = buttons[0]?.dataset.note || buttons[0]?.title;
     if (!key) continue;
     if (!seen.has(key)) seen.set(key, seen.size);
+    el.ordinal = seen.get(key) + 1;
     el.storyCopy = seq[seen.get(key)];
+    el.visit = visits.get(key) || 0;
+    visits.set(key, el.visit + 1);
   }
 }
 function controlValue(control, t) {
@@ -85,7 +92,8 @@ function illustration(v) {
   if (v.episode === 7 && example && v.pair.dataset.ch === '4' && v.pair.dataset.n === '3')
     return (k, view, t) => crossing(k, t);
 }
-function renderSource(v, k, t) {
+function renderSource(v, k, t, raw = false) {
+  if (!raw && v.play) return v.play.draw(k, v, t, true);
   if (v.illustrate && v.illustrate(k, v, t) !== false) return;
   const { el } = v;
   if (v.launch) return launch(k, v, t);
@@ -167,6 +175,16 @@ export function mountFolio(v) {
     v.pair?.querySelector('.atlas-controls input') ||
     figure.querySelector('input[type=range]:not(.rw input)'));
   v.illustrate = illustration(v);
+  v.renderReading = (k, t, sample) => (sample ? renderSource(v, k, t, true) : v.drawRaw(k, t));
+  direct(v);
+  const taskIntro = host.querySelector('.rw-intro');
+  let context;
+  if (v.play) {
+    context = document.createElement('div');
+    context.className = 'rw-intro rw-setting';
+    context.textContent = v.play.intro;
+    host.prepend(context);
+  }
   v.moment = () => {
     if (v.trial) return v.trial.u;
     if (v.clip) return el.currentTime / (el.duration || 9);
@@ -247,7 +265,7 @@ export function mountFolio(v) {
       change(slider, t);
       turn = { at: position(slider), page: j };
     }
-    cue('page');
+    cue(v.play?.sounds?.[j] || 'page');
     v.refresh();
   }
   function redraw(engine) {
@@ -257,6 +275,7 @@ export function mountFolio(v) {
       quiet = 0;
     const inspect =
       !v.trial &&
+      !v.play &&
       !v.illustrate &&
       v.pair &&
       v.episode !== 1 &&
@@ -269,7 +288,7 @@ export function mountFolio(v) {
       picture.height = 140;
       const ctx = picture.getContext('2d', { alpha: false });
       engine.render(ctx, view, (k) => {
-        if (trial) trial.task.draw(k, trial.i, points[j]);
+        if (trial) trialScene(k, v, trial.i, points[j]);
         else renderSource(v, k, points[j]);
       });
       if (inspect) {
@@ -334,6 +353,10 @@ export function mountFolio(v) {
       index.textContent = j + 1 + ' / 4';
       copy.textContent = lines[j];
       book.dataset.page = j + 1;
+    }
+    if (context) {
+      context.hidden = !!trial;
+      if (taskIntro) taskIntro.hidden = !trial;
     }
     book.hidden = !!(v.game || v.saved);
     if (!rendered && !book.hidden) {

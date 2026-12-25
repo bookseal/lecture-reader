@@ -5,7 +5,7 @@ export function isLLMPlaying() { return Boolean(readLLM()?.playing); }
 export const worldNotes = {
   pre:['다음 말 실험실','통을 누르면 예문의 답이 바뀝니다. 높이는 그 말을 뽑을 확률이에요. 실제 모델에서는 이 값이 숫자로 저장됩니다.'],
   fine:['우편 분류 창구','창구를 눌러 가르칠 답을 고르세요. 편지 더미가 높을수록 그 답이 뽑히기 쉬워요.'],
-  series:['기차역 행선판','윗줄에서 시작할 낱말을 누르세요. 아랫줄의 금색 칸이 한 칸씩 오른쪽에 있는 이유는 무엇일까요?'],
+  series:['기차역 행선판','AI와 다음 말 맞히기를 해요. 윗줄에서 시작할 낱말을 누르고 아랫줄에서 그다음 낱말을 찾아봐요.'],
   'ep12-tokenizer':['활판 인쇄소','활자의 폭과 개수는 사전에 따라 달라져도 조판한 문장은 같습니다.'],
   'ep12-shift':['책갈피가 있는 독서대','위아래 책갈피는 한 어절 어긋납니다. 두 금색 표지가 한 학습 쌍입니다.'],
   'ep12-mask':['덧문 달린 상점','선택한 자리에서 참고할 수 있는 단어의 덧문만 열립니다.'],
@@ -18,12 +18,12 @@ export const worldNotes = {
   'ep14-weights':['서류 심사대','기본 점수 위에 경험 점수만큼 추를 더합니다. 5점 높이에 닿으면 통과합니다.'],
   'ep14-bpe':['자석 글자 냉장고','자석 사이 틈을 보세요. 병합 단계가 높아지면 이웃 글자가 한 블록에 붙습니다.'],
   'ep14-positions':['측량사의 격자판','첫 번째 핀에서 자리만큼 더 이동한 위치가 최종 입력입니다. 두 축은 벡터의 두 성분입니다.'],
-  'ep14-attention':['세 가지 원액의 배합대','원액의 값은 고정입니다. 질의에 따라 계량하는 비율이 달라집니다.'],
+  'ep14-attention':['세 가지 원액의 배합대','AI가 앞말 세 개에서 단서를 얻어요. 주스 원액을 섞듯, 어떤 단서를 찾느냐에 따라 세 말에서 가져오는 양이 달라져요.'],
   'ep14-causal':['급식 배식대','열린 그릇들에 같은 몫을 나눕니다. 미래 자리는 덮개가 닫혀 몫이 없습니다.'],
-  'ep14-layer-norm':['두 줄의 음향 조정기','두 줄을 각각 표준화합니다. 옆줄의 입력을 바꿀 때 내 줄의 손잡이도 움직이는지 보세요.'],
-  'ep14-loss':['추를 감는 도르래','정답 확률이 작아질수록 손실 추가 높이 올라갑니다. 높이는 음의 자연로그에 비례합니다.'],
-  'ep14-sampling':['사탕 가게 진열대','선택한 기준에 따라 남은 통만 앞으로 나오고, 그 안에서 뽑힐 확률을 다시 나눕니다.'],
-  'ep14-instruction':['도서관 안내 창구','같은 휴관 공지를 요청에 맞는 양식으로 발급합니다.'],
+  'ep14-layer-norm':['두 줄의 음향 조정기','조각마다 숫자 세 개를 나란히 놓고, 줄마다 눈금을 새로 맞춰요. B만 바꾼 뒤 두 줄의 손잡이를 보세요.'],
+  'ep14-loss':['추를 감는 도르래','AI가 정답이 나올 가능성을 낮게 잡을수록 벌점이 커져요. 추의 높이가 그 벌점이에요.'],
+  'ep14-sampling':['사탕 가게 진열대','사탕 통 하나가 다음에 올 말 하나예요. 앞으로 나온 통 안에서만 추첨하니 남은 말이 뽑힐 확률이 커져요.'],
+  'ep14-instruction':['도서관 안내 창구','5월 3일에 도서관이 쉬어요. 요약해 달라는 부탁과 날짜만 알려 달라는 부탁에 각각 어떤 답이 나오는지 봐요.'],
 };
 
 const wood='#a76540', oak='#d5a06b', ink='#34495a', cream='#fff0c9', brass='#dfac43';
@@ -85,6 +85,22 @@ export function buildLLM(kit,key) {
     box(x,y+h*.42,z+.055,w*.8,.025,.02,wood);
     sign(title,x,y,z+.09,w*.91);
   }
+  // The SVG clock drives guided playback. Manual changes get a short,
+  // finite motion, even when playback is paused. Never animate a new value
+  // through the old one when the user has asked for reduced motion.
+  const reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let motionStart=0, reveal=1;
+  const sweep=(a,b,v=reveal)=>{
+    const t=Math.max(0,Math.min(1,(v-a)/(b-a)));
+    return t*t*(3-2*t);
+  };
+  function arrow(x,y,z,X,Y,Z,color,t=reveal) {
+    const dx=X-x,dy=Y-y,dz=Z-z;
+    const distance=Math.hypot(dx,dy,dz);
+    const line=box((x+X)/2,(y+Y)/2,(z+Z)/2,.035,.035,distance,color);
+    line.lookAt(X,Y,Z);
+    ball(x+t*dx,y+t*dy,z+t*dz,.079,brass);
+  }
   const draw={
     pre(s){
       board(0,2.19,-1.08,3.48,.6,'창밖에 눈이 …',ink,blue);
@@ -94,7 +110,10 @@ export function buildLLM(kit,key) {
         const x=spaced(i,3);
         drum(x,.10,0,.65,.18,ink);
         drum(x,.21,0,.56,.05,s.target===i?brass:gray);
-        const h=Math.max(.009,p*1.63);
+        const h=Math.max(.009,p*1.63*sweep(0,.91));
+        if(i===s.target) {
+          shape('cone',x+.74,.25+h,0,.12,.25,.12,brass,Math.PI/2);
+        }
         drum(x,.25+h/2,0,.435,h,colors[i]);
         const glass=drum(x,1.09,0,.48,1.7,'#97e6ec');
         Object.assign(glass.material,{transparent:true,opacity:.19,depthWrite:false,roughness:.16});
@@ -111,7 +130,11 @@ export function buildLLM(kit,key) {
         pick=i;const x=i?1.38:-1.38;
         box(x,1.05,-.65,1.95,.91,.52,i?blue:mint);
         box(x,1.17,-.36,1.4,.12,.04,s.target===i?brass:ink);
-        const h=p*1.12;
+        const h=.01+p*1.12*sweep(0,.8);
+        if(i===s.target) {
+          const t=sweep(.05,.89);
+          box(x,1.19+t*(h-.51)+.48*Math.sin(Math.PI*t),-.27+.67*t,1.15,.046,.65,brass).rotation.x=1-t;
+        }
         box(x,.65+h/2,.4,1.32,h,.78,cream);
         for(let j=1;j<5;j++)box(x,.65+h*j/5,.805,1.28,.014,.015,oak);
         sign(i?'질문 반복':'직접 답하기',x,1.72,-.45,1.38);
@@ -128,7 +151,14 @@ export function buildLLM(kit,key) {
           board(spaced(i,n,5.8),y,-.14,.69,.48,v,ink,active?(row?brass:mint):gray);
         });
       });
-      pick=null;sign('읽은 말   /   다음 말',0,2.11,-.25,3);
+      pick=null;
+      for(let j=0;j<s.span;j++){
+        const x=spaced(j+s.step,n,5.8),X=spaced(j+s.step+1,n,5.8);
+        const t=sweep(.07*j,.07*j+.69);
+        arrow(x,1.25,.08,X,.91,.08,brass,t);
+        box(X,.34,.08,.58,.075,.17,t===1?brass:gray);
+      }
+      sign('읽은 말   /   다음 말',0,2.11,-.25,3);
     },
     'ep12-tokenizer'(s){
       shelf(0,.47,-.08,5.65,1.6);
@@ -136,13 +166,18 @@ export function buildLLM(kit,key) {
       const size=5.05/s.chunks.length;
       s.chunks.forEach((v,i)=>{
         const x=spaced(i,s.chunks.length,5.05);
-        board(x,1,-.05,size-.055,.66,v.replace(' ','␣'),wood,oak);
+        const stamp=sweep(i*.06,.62+i*.06);
+        board(x,1.38-.38*stamp,-.05,size-.055,.66,v.replace(' ','␣'),wood,oak);
+        box(x,.68,.48,size-.09,.05,.47,stamp===1?brass:ink);
         sign(String(s.ids[i]),x,.54,.8,Math.min(size*.6,.6));
       });
       board(0,1.91,-1,2.9,.56,s.chunks.join(''),ink);
     },
     'ep12-shift'(s){
       const start=s.start-1;
+      const selected=spaced(s.position-1,4,5.25);
+      arrow(selected,1.18,-.7,selected,1.18,.62,brass);
+      sign(s.tokens[start+s.position-1]+' → '+s.tokens[start+s.position],0,1.79,-.7,2.52);
       [0,1].forEach(row=>{
         const z=row?.62:-.7;
         box(0,.21,z,5.5,.24,1,wood);
@@ -158,8 +193,10 @@ export function buildLLM(kit,key) {
       s.words.forEach((w,i)=>{
         const x=spaced(i,4), open=s.open||i<s.pos;
         board(x,1,-.32,1.18,.94,open?w:'닫힘',wood,mint);
-        const shutter=box(x,open?1.65:1,-.10,1.18,open?.18:.96,.15,blue);
-        shutter.rotation.x=open?.35:0;
+        const lift=open?sweep(0,.75):0;
+        const shutter=box(x,1+.65*lift,-.10,1.18,.96-.78*lift,.15,blue);
+        shutter.rotation.x=.35*lift;
+        for(let j=0;j<3;j++)box(x,1+.65*lift+(j-1)*.23*(1-lift),.005,1.05,.033,.023,ink);
         if(i===s.pos-1)drum(x,.17,.45,.25,.24,brass);
       });
     },
@@ -171,6 +208,10 @@ export function buildLLM(kit,key) {
         box(left+w/2,.84,-.12,w,.35,.77,colors[i]);left+=w;
         sign(s.candidates[i],spaced(i,4),1.67,-.62,1.07);
         drum(spaced(i,4),1.32,-.61,.22,.16,colors[i]);
+        if(i===s.selected) {
+          const t=sweep(.04,.9);
+          ball(spaced(i,4)*(1-t),1.47+.51*Math.sin(Math.PI*t)-.94*t*t,-.43+1.3*t,.17,colors[i]);
+        }
       });
       const x=-2.6+5.2*s.draw/100;
       shape('cone',x,1.22,.17,.16,.33,.16,ink,Math.PI);
@@ -180,7 +221,12 @@ export function buildLLM(kit,key) {
       [s.train,s.test].forEach((set,row)=>{
         const z=row?.72:-.64;
         shelf(0,.24,z,5.5,.98,row?wood:ink);
-        set.forEach((v,i)=>paper(spaced(i,4),.65,z,1.05,.73,v,row&&s.train.includes(v)?brass:cream));
+        set.forEach((v,i)=>{
+          const matched=row&&s.train.includes(v);
+          const t=row?sweep(.05*i,.73+.05*i):1;
+          paper(spaced(i,4),.65+(matched?.67*Math.sin(t*Math.PI):.38*(1-t)),matched?-.64+t*1.36:z,1.05,.73,v,matched?brass:cream);
+          if(matched)ball(spaced(i,4),1.17,.64,.09,brass);
+        });
       });
       sign('훈련 원본',0,1.42,-.78,1.45);
       sign('시험 사본',0,.25,1.33,1.45);
@@ -191,15 +237,21 @@ export function buildLLM(kit,key) {
       s.words.forEach((w,i)=>board(spaced(i,4),.76,.15,1.3,.57,w,ink,i<s.boundary?blue:mint));
       const x=-2.7+s.boundary*1.35;
       for(const side of [-1,1]){
-        box(x+side*.1,1.18,.34,.07,.57,.08,cream,side*.38);
+        const snap=.08+.52*(1-sweep(0,.64));
+        box(x+side*.1,1.18,.34,.07,.57,.08,cream,side*snap);
+        box(x+side*.054,.72,.45,.036,.51*reveal+.01,.068,red);
         ball(x+side*.17,1.65,.34,.12,red);
       }
     },
     'ep12-baseline'(s){
       board(0,1.95,-.88,3.6,.61,s.prompt,wood);
       shelf(0,.43,0,5.5,1.54);
-      paper(-1.35,1,0,2.2,.9,s.before);
-      if(s.after)paper(1.35,1,0,2.2,.9,s.trained,mint);
+      paper(-1.35,1.53-.53*sweep(0,.51),0,2.2,.9,s.before);
+      if(s.after){
+        const t=sweep(0,.8);
+        paper(1.35,.69+.31*t,.51-.51*t,2.2,.9,s.trained,mint);
+        ball(2.33,.54+.9*t,.07,.108,s.trained===s.expected?mint:red);
+      }
       else box(1.35,.55,.02,2.18,.14,.88,ink);
       sign('자료 · '+s.expected,0,.43,.88,2.75);
     },
@@ -207,7 +259,8 @@ export function buildLLM(kit,key) {
       s.losses.forEach((v,i)=>{
         const x=spaced(i,4), included=s.all||i>=2, z=included?.48:-.64;
         drum(x,.16,.48,.52,.15,brass);
-        stack(x,z,v*.79,colors[i],.27,.29);
+        stack(x,z,v*.79*sweep(.05*i,.78+.05*i),included?colors[i]:gray,.27,.29);
+        if(included)drum(x,.275,.48,.41,.05,mint);
         sign(s.words[i],x,1.98,-.68,1);
       });
       board(0,1.44,-1.02,1.93,.59,'평균 '+s.mean.toFixed(2),ink);
@@ -220,7 +273,8 @@ export function buildLLM(kit,key) {
         box(x,.83,-.37,1.64,1.04,.21,oak);
         box(x,.84,-.22,.48,.11,.12,brass);
         const target=out?spaced(rank,s.k):x;
-        paper(target,out?.71:1.54,out?.8:-.51,1.57,.6,doc.title,out?cream:gray);
+        const t=out?sweep(.11*rank,.78+.11*rank):0;
+        paper(x+(target-x)*t,1.54-.83*t*t,-.51+1.31*t,1.57,.6,doc.title,out?cream:gray);
       });
       shelf(0,.27,.81,5.5,.88);
     },
@@ -228,9 +282,16 @@ export function buildLLM(kit,key) {
       shelf(0,.28,0,5.6,1.5);
       box(0,1.48,-.4,5.3,.05,.08,red);
       s.people.forEach(([name,base,exp],i)=>{
-        const x=spaced(i,3), h=base*.22, extra=exp*s.w*.22*s.progress;
-        drum(x,.38+h/2,0,.45,h,blue);
+        const x=spaced(i,3), h=base*.22*sweep(0,.32), extra=exp*s.w*.22*sweep(.32,.72);
+        drum(x,.38+h/2,0,.45,Math.max(.006,h),blue);
         if(extra>0)drum(x,.38+h+extra/2,0,.42,extra,mint);
+        // A turnstile lifts only once the added experience reaches the line.
+        const qualified=base+exp*s.w>=5;
+        const lift=qualified?sweep(.72,.99):0;
+        box(x-.52,.73,.81,.07,.52,.07,ink);
+        const hinge=1.28*lift;
+        box(x-.52+.48*Math.cos(hinge),.91+.48*Math.sin(hinge),.81,1.03,.082,.11,qualified?mint:red,hinge);
+        ball(x-.52,.91,.81,.106,qualified?mint:red);
         board(x,.35,.79,1.2,.44,name+' · '+(base+exp*s.w),ink);
       });
       sign('통과선 5점',0,2.46,-.76,1.8);
@@ -247,10 +308,18 @@ export function buildLLM(kit,key) {
           if(at>=0)pieces.splice(at,2,a+b);
         }
         sign('×'+count,-1.97,y,-.39,.56);
+        const merge=s.merges[s.index-1];
+        const target=merge?pieces.findIndex((p,j)=>p===merge[0]&&pieces[j+1]===merge[1]):-1;
         let left=-1.48;
         pieces.forEach((piece,j)=>{
           const w=.18+.32*piece.length;
-          board(left+w/2,y,-.36,w,.43,piece,wood,colors[j%5]);left+=w+.08;
+          const active=target>=0&&(j===target||j===target+1);
+          const t=active?sweep(0,.8):0;
+          const x=left+w/2-(j===target+1?.08*t:0);
+          board(x,y,-.36+.29*Math.sin(t*Math.PI)+(s.index===0?.55*(1-sweep(.07*j,.65+.07*j)):0),w,.43,piece,wood,active?brass:colors[j%5]);
+          // Joined magnets retain one rivet per original letter.
+          for(let n=0;n<piece.length;n++)ball(x+(n-(piece.length-1)/2)*.24,y+.185,-.24,.036,cream);
+          left+=w+.08;
         });
       });
     },
@@ -262,10 +331,15 @@ export function buildLLM(kit,key) {
         box(-.23,.3,pz(i),4.56,.04,.024,ink);
       }
       const [a,b]=s.tok, [u,v]=s.at, t=s.progress;
-      drum(px(a),.47,pz(b),.22,.31,blue);
+      drum(px(a),.47+.71*(1-sweep(0,.33)),pz(b),.22,.31,blue);
       box((px(a)+px(a+u*t))/2,.39,pz(b),Math.abs(u*t*1.12)+.04,.08,.075,brass);
       box(px(a+u*t),.39,(pz(b)+pz(b+v*t))/2,.075,.08,Math.abs(v*t*.54)+.04,brass);
-      ball(px(a+u*t),.74,pz(b+v*t),.18,mint);
+      const x=px(a+u*t),z=pz(b+v*t);
+      ball(x,.74,z,.18,mint);
+      drum(x,.52,z,.047,.4,brass);
+      sign('['+s.out+']',x,1.09,z,.99);
+      // The brass pin marks where the first 비 was read.
+      if(s.index===2)ball(px(2),.76,pz(1),.113,brass);
       board(0,1.83,-1.03,3.6,.54,s.words[s.index]+' · ['+s.tok+'] + ['+s.at+']',ink);
     },
     'ep14-attention'(s){
@@ -274,9 +348,18 @@ export function buildLLM(kit,key) {
         const x=spaced(i,3);
         drum(x,1.39,-.39,.47,1.14,colors[i]);
         drum(x,2,-.39,.3,.13,ink);
-        box(x,1,-.02,.15,.16,.53,brass);
+        box(x,1.6,.28,.14,.14,.79,brass);
+        drum(x,1.54,.66,.117,.26,ink);
+        // The feed closes as the graduated measure fills.
+        const t=s.progress,level=.24+p*t*1.19;
+        if(t<1&&level<1.41) {
+          const r=.019+.088*Math.sqrt(p);
+          drum(x,(1.41+level)/2,.66,r,1.41-level,colors[i]);
+          ball(x,1.41-(1.41-level)*((t*4)%1),.66,r*1.6,colors[i]);
+        }
         stack(x,.66,p*s.progress*1.19,colors[i],.13,.29);
-        sign('값 '+s.values[i],x,1.49,.11,.78);
+        sign('값 '+s.values[i],x,2.28,-.39,.81);
+        sign((p*100).toFixed(1)+'%',x,.98,-.07,.89);
       });
       sign('배합값 '+s.result.toFixed(2),0,.23,1.39,1.65);
     },
@@ -285,8 +368,13 @@ export function buildLLM(kit,key) {
       s.words.forEach((w,i)=>{
         const x=spaced(i,4),open=i<=s.index,share=open?1/(s.index+1):0;
         drum(x,.62,0,.52,.13,cream);
-        if(open)drum(x,.71+share*.53*s.progress,0,.34,Math.max(.016,share*1.06*s.progress),brass);
-        const z=open?-.62:0, y=open?1.48:1;
+        if(open){
+          const depth=share*1.06*sweep(.4,.97);
+          drum(x,.71+depth/2,0,.34,Math.max(.016,depth),brass);
+        }
+        const lift=open?sweep(0,.42):0;
+        const z=-.74*lift, y=1+.63*lift;
+        if(open)sign('1 / '+(s.index+1),x,2.27,-.57,.74);
         shape('ball',x,y,z,.52,.35,.52,gray);
         ball(x,y+.34,z,.095,ink);
         sign(w,x,.47,.86,.89);
@@ -302,6 +390,9 @@ export function buildLLM(kit,key) {
           box(x,.8,z,1.26,.07,.11,gray);
           box(x,.85,z,.03,.08,.4,cream);
           box(x+value*.37*s.progress,.96,z,.27,.23,.35,colors[i]);
+          const distance=value*.37*s.progress;
+          box(x+distance/2,.87,z,.015+Math.abs(distance),.066,.13,colors[i]);
+          for(const dir of [-1,1])box(x+.37*dir,.846,z,.027,.045,.24,cream);
           // The narrow input fader below each handle uses the same 0–18 scale.
           box(x,.8,z+.25,1.26,.05,.045,gray);
           box(x-.63+1.26*v/18,.86,z+.25,.12,.11,.15,brass);
@@ -316,7 +407,14 @@ export function buildLLM(kit,key) {
       const wheel=drum(.71,2.24,-.17,.31,.22,brass);wheel.rotation.x=Math.PI/2;
       const y=.36+s.value/4.61*1.37*s.progress;
       box(.95,(2.24+y)/2,-.15,.039,2.24-y,.04,ink);
-      drum(.95,y,-.15,.36,.32,gray);
+      drum(.95,y,-.15,.36,.32,s.prob<.2?red:gray);
+      // Match the wheel rotation to the distance travelled by the rope.
+      for(let i=0;i<5;i++){
+        const theta=i*Math.PI*2/5+(y-.36)/.31;
+        ball(.71+.19*Math.cos(theta),2.24+.19*Math.sin(theta),-.042,.05,ink);
+        box(1.53,.36+i*.297,-.26,.19,.037,.1,cream);
+      }
+      box(1.39,y,-.17,.6,.066,.073,brass);
       box(.95,.1,-.15,1.25,.16,1.02,oak);
       board(-1.48,1.26,.05,1.43,.61,Math.round(s.prob*100)+'%',wood);
       board(1.93,.44,.72,1.66,.51,s.value.toFixed(2)+' nat',ink);
@@ -325,12 +423,14 @@ export function buildLLM(kit,key) {
       shelf(0,.34,.15,5.75,1.92);
       s.probs.forEach((p,i)=>{
         const x=spaced(i,5), chosen=i<s.keep;
-        const z=chosen?.56:-.56;
+        const z=chosen?-.56+1.12*sweep(0,.52):-.56;
+        box(x,.43,.03,.16,.046,1.43,ink);
         drum(x,.56,z,.41,.26,chosen?colors[i]:gray);
-        const h=chosen?p/s.sum*s.progress*1.16:0;
+        const h=chosen?p/s.sum*sweep(.48,1)*1.16:0;
         if(h)drum(x,.69+h/2,z,.3,h,colors[i]);
         drum(x,.73+h,z,.36,.09,cream);
-        sign(s.words[i],x,1.99,-.62,.91);
+        sign(s.words[i],x,2.24,-.62,.91);
+        if(chosen)sign((100*p/s.sum).toFixed(1)+'%',x,.34,1.17,.81);
       });
     },
     'ep14-instruction'(s){
@@ -341,6 +441,15 @@ export function buildLLM(kit,key) {
       box(1.21,.91,-.4,2.35,.55,.99,ink);
       box(1.21,.99,.13,1.82,.09,.04,gray);
       const z=.14+s.progress*.6;
+      const inkColor=[blue,mint,brass,red][s.index];
+      // An incoming slip, rollers and the answer coming out of the printer.
+      const t=sweep(0,.46);
+      box(-1.02+2.25*t,.77+.22*Math.sin(t*Math.PI),-.08,.92,.065,.59,inkColor);
+      for(const side of [-1,1]){
+        const roll=drum(1.21+side*.96,1.19,.05,.14,.18,oak);
+        roll.rotation.z=Math.PI/2;
+        ball(1.21+side*.96,1.19+.13*Math.sin(reveal*9),.05+.13*Math.cos(reveal*9),.044,cream);
+      }
       const widths=[1.72,2.22,1.18,2.55];
       const heights=[.53,.67,.82,.68];
       paper(1.21,1.31,z,widths[s.index],heights[s.index],s.rows[2][1],s.index===2?brass:cream);
@@ -352,11 +461,17 @@ export function buildLLM(kit,key) {
   };
   return state=>{
     if(!state || !draw[key])return;
-    if(lastState===state && lastPlaying===state.playing)return;
+    const now=performance.now();
+    const guided=state.playing && Number.isFinite(state.progress);
+    if(lastState!==state && !guided)motionStart=now;
+    const phase=reduce?.matches?1:guided?state.progress:Math.min(1,(now-motionStart)/760);
+    if(lastState===state && lastPlaying===state.playing && phase===reveal)return false;
+    reveal=phase;
     lastState=state;lastPlaying=state.playing;
     for(const item of objects.values())item.visible=false;
     for(const item of signs.values())item.visible=false;
     pick=null;sequence=0;
-    draw[key](state);
+    draw[key](Number.isFinite(state.progress)?{...state,progress:reveal}:state);
+    return reveal<1 && !guided;
   };
 }
