@@ -1,38 +1,78 @@
-// Keep sound off until explicitly enabled. One context and switch for the
-// current page, no downloads and no background music.
+// A single opt-in audio bus for this reading tab. Sounds are generated locally.
+// No timers: the simulation triggers events and the audio clock shapes the sound.
 let audio,
+  bus,
+  noise,
   enabled = false;
-
+function setup() {
+  audio = new AudioContext();
+  bus = audio.createGain();
+  bus.gain.value = 0.6;
+  bus.connect(audio.destination);
+  noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.35), audio.sampleRate);
+  const samples = noise.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+}
+function voice(source, output, offset, duration, level, attack = 0.005) {
+  const t = audio.currentTime + offset,
+    volume = audio.createGain();
+  volume.gain.setValueAtTime(0.0001, t);
+  volume.gain.exponentialRampToValueAtTime(level, t + attack);
+  volume.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  output.connect(volume).connect(bus);
+  source.start(t);
+  source.stop(t + duration + 0.005);
+}
+function note(hz, end, offset, duration, level = 0.067, wave = 'sine') {
+  const tone = audio.createOscillator();
+  tone.type = wave;
+  tone.frequency.setValueAtTime(hz, audio.currentTime + offset);
+  tone.frequency.exponentialRampToValueAtTime(end, audio.currentTime + offset + duration);
+  voice(tone, tone, offset, duration, level);
+}
+function brush(hz, end, offset, duration, level) {
+  const source = audio.createBufferSource(),
+    filter = audio.createBiquadFilter();
+  source.buffer = noise;
+  filter.type = 'bandpass';
+  filter.Q.value = 1.2;
+  filter.frequency.setValueAtTime(hz, audio.currentTime + offset);
+  filter.frequency.exponentialRampToValueAtTime(end, audio.currentTime + offset + duration);
+  source.connect(filter);
+  voice(source, filter, offset, duration, level, duration * 0.16);
+}
+const melodies = {
+  start: [330, 495],
+  miss: [262, 220],
+  success: [523, 659, 784],
+  next: [523, 784],
+  plug: [220, 440, 880],
+};
 export function cue(type) {
   if (!enabled || document.hidden || audio?.state !== 'running') return;
-  const notes = {
-    start: [330, 495],
-    fire: [330, 132, 66],
-    miss: [262, 220],
-    success: [523, 659, 784],
-    next: [523],
-  };
-  notes[type].forEach((hz, i) => {
-    const tone = audio.createOscillator();
-    const volume = audio.createGain();
-    const t = audio.currentTime + i * 0.078;
-    tone.type = type === 'fire' ? 'triangle' : 'sine';
-    tone.frequency.setValueAtTime(hz, t);
-    tone.frequency.exponentialRampToValueAtTime(type === 'fire' ? hz / 2 : hz, t + 0.15);
-    volume.gain.setValueAtTime(0.0001, t);
-    volume.gain.exponentialRampToValueAtTime(0.045, t + 0.012);
-    volume.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
-    tone.connect(volume).connect(audio.destination);
-    tone.start(t);
-    tone.stop(t + 0.26);
-  });
+  if (type === 'page') {
+    brush(800, 5300, 0, 0.32, 0.22);
+    brush(3900, 680, 0.13, 0.19, 0.14);
+  } else if (type === 'stamp' || type === 'fire') {
+    brush(1500, 260, 0, 0.19, 0.28);
+    note(205, 47, 0, 0.21, 0.19, 'triangle');
+    if (type === 'fire') brush(480, 3400, 0.04, 0.34, 0.19);
+    else note(337, 104, 0.085, 0.085, 0.07);
+  } else if (type === 'type' || type === 'click') {
+    for (const t of type === 'click' ? [0] : [0, 0.081, 0.19]) {
+      brush(4100, 1350, t, 0.054, 0.22);
+      note(660 - t * 1200, 250, t, 0.067, 0.08, 'triangle');
+    }
+  } else if (type === 'dial') {
+    for (let i = 0; i < 5; i++) note(410 + i * 128, 210 + i * 128, i * 0.056, 0.075, 0.086, 'triangle');
+  } else {
+    melodies[type].forEach((hz, i) => note(hz, hz, i * 0.092, 0.33));
+  }
 }
-
 function label(button) {
   button.textContent = enabled ? '소리 켬' : '소리 끔';
   button.setAttribute('aria-pressed', String(enabled));
 }
-
 export function soundButton(host) {
   if (!window.AudioContext) return;
   const button = document.createElement('button');
@@ -42,10 +82,18 @@ export function soundButton(host) {
   label(button);
   button.onclick = async () => {
     try {
-      audio ??= new AudioContext();
+      if (!audio) setup();
       enabled = !enabled;
-      if (enabled) await audio.resume();
-      if (enabled) cue('start');
+      if (enabled) {
+        await audio.resume();
+        if (enabled) cue('start');
+      } else {
+        // Disconnect already scheduled tails as well as future notes.
+        bus.disconnect();
+        bus = audio.createGain();
+        bus.gain.value = 0.6;
+        bus.connect(audio.destination);
+      }
     } catch {
       enabled = false;
       button.disabled = true;

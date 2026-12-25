@@ -241,11 +241,6 @@ export function project(k, v, placement) {
                 angle,
               );
             }
-          if (v.smil && width > 0.6) {
-            for (let j = -2; j <= 2; j++)
-              k.box('#cf9b54', x + j * width * 0.15, y - height / 2 - 0.056, z - 0.08, 0.039, 0.13, 0.08);
-            k.ball(edge, x - width * 0.43, y + height * 0.32, z + 0.036, 0.043, true);
-          }
         }
         break;
       }

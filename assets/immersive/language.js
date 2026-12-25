@@ -109,6 +109,7 @@ const context = {
 
 // The example counter adds one point for each occurrence of the target word.
 const training = {
+  title: '단어에 점수 쌓기',
   question:
     '‘Dobby is free’는 ‘도비는 자유로워요’라는 뜻이에요. 이 문장을 몇 번 읽혀 볼까요? 여기선 세 후보가 1점씩 출발해요.',
   choices: [0, 1, 4].map((n) => ({
@@ -119,7 +120,7 @@ const training = {
         '번 나와 1점씩 더하니 ' +
         (n + 1) +
         '점이 됐어요. 연습용 점수예요. 실제 모델은 다음 말을 예측하고, 틀린 정도에 따라 내부 숫자를 조정해요.'
-      : '세 후보가 1점씩 같아요. 아직 ‘free’가 더 어울린다고 볼 단서가 없어요. 한 번 읽혀 볼까요?',
+      : '세 후보가 1점씩 같아요. 아직 ‘free’가 더 어울린다고 볼 단서가 없어요.',
     n,
   })),
   draw(k, i, u) {
@@ -136,7 +137,7 @@ const training = {
       }
       let score = 1;
       for (let m = 0; m <= count; m++) {
-        const t = m ? ramp(u, (m - 1) / n, m / n) : 1;
+        const t = m ? ramp(u, (m - 1) / n, m / n) : n ? 1 : ramp(u, j * 0.16, 0.68 + j * 0.16);
         if (t === 0) break;
         const h = -0.99 + 0.47 * m + (2.39 - 0.47 * m) * (1 - t * t);
         k.mesh('disk', c, x, h, 0, 0.68, 0.36, 0.68);
@@ -150,59 +151,6 @@ const training = {
   },
 };
 
-// The two cards change candidate preference while keeping the input and wiring fixed.
-const assembly = {
-  question:
-    '“오늘 비가”를 입력했어요. 같은 기계에 계산용 숫자 묶음인 ‘가중치’만 바꿔 끼우면 뒷말도 달라질까요?',
-  choices: [
-    {
-      label: '처음 숫자 넣기',
-      result:
-        '예시 기계가 ‘사과’에 더 높은 점수를 줬어요. 글 조각에 번호를 붙여도 어떤 말끼리 어울리는지는 아직 배우지 못했어요.',
-    },
-    {
-      label: '학습한 숫자 넣기',
-      result:
-        '같은 ‘오늘 비가’ 뒤에 이번엔 ‘와서’가 붙었어요. 연습하면서 달라진 가중치가 후보의 점수에 영향을 줘요. 두 결과는 원리를 보여 주는 예시예요.',
-    },
-  ],
-  draw(k, i, u) {
-    const c = i ? mint : gold;
-    k.text('입력', -3.59, 1.34, 0, 0.43, ice);
-    for (let j = 0; j < 2; j++) {
-      const x = -4.34 + j * 1.43;
-      k.box(steel, x, 0, 0, 1.29, 1.05, 0.62);
-      k.text(j ? '비가' : '오늘', x, 0, 0.32, 0.57, ice);
-    }
-    signal(k, c, -2.28, -1.31, 0, ramp(u, 0.36, 0.55));
-    pedestal(k, 0, -1.42, 1.56, c);
-    k.box(steel, 0, -0.31, 0, 2.55, 1.93, 1.4);
-    k.box(dark, 0, -0.31, 0.7, 2.37, 1.72, 0.11);
-    k.text('같은 모델', 0, -0.86, 0.79, 0.41, ice);
-    const lift = 1.36 * (1 - ramp(u, 0, 0.42) ** 2);
-    k.box(i ? '#256d67' : '#85572d', 0, lift, 0.8, 2.01, 0.9, 0.31);
-    for (let j = -3; j <= 3; j++) {
-      k.box(gold, j * 0.27, lift - 0.52, 0.81, 0.115, 0.24, 0.12, true);
-      k.ball(c, j * 0.27, lift + 0.32, 0.98, 0.044, true);
-    }
-    k.text(i ? '학습 후' : '학습 전', 0, lift, 0.97, 0.49, c);
-    for (let j = 0; j < 2; j++) {
-      const y = j ? 0.82 : -0.82;
-      const selected = j === i,
-        t = selected ? ramp(u, 0.53, 0.94) : 0;
-      const a = selected && t === 1 ? c : steel;
-      k.rod(steel, 1.26, 0, 0, 2.9, y, 0, 0.055);
-      if (selected) {
-        k.rod(c, 1.26, 0, 0, 1.26 + 1.64 * t, y * t, 0, 0.072, true);
-        k.glow(c, 1.26 + 1.64 * t, y * t, 0.1, 1.8, 0.84);
-      }
-      k.box(a, 3.76, y, 0, 1.97, 0.91, 0.4);
-      k.text(j ? '와서' : '사과', 3.76, y, 0.27, 0.57, a === steel ? ice : c);
-    }
-    k.text(u < 0.94 ? '오늘 비가 ___' : i ? '오늘 비가 와서' : '오늘 비가 사과', 0, -1.89, 0.79, 0.53, c);
-  },
-};
-
 export function language(v) {
-  return { 2: context, 12: training, 14: assembly }[v.episode];
+  return { 2: context, 12: training }[v.episode];
 }

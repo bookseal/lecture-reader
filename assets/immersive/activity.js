@@ -1,8 +1,19 @@
-import { cue, soundButton } from './feedback.js';
-import { language } from './language.js';
+import { cue, soundButton } from './feedback.js?v=stories3';
+import { language } from './language.js?v=stories3';
 import { people } from './people.js';
 import { science } from './science.js';
 import { launch } from './motion.js';
+
+import { intro } from './intro.js';
+import { tokens } from './tokens.js';
+import { transform } from './transform.js';
+import { outputs } from './outputs.js';
+import { pretrain } from './pretrain.js';
+
+export const chapters = {
+  12: { 1: language({ episode: 12 }), ...pretrain },
+  14: { ...intro, ...tokens, ...transform, ...outputs },
+};
 
 const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const teal = '#67ffe5',
@@ -12,6 +23,7 @@ const force = (p) => (1.85 * p) / 80;
 export function lesson(v) {
   if (v.launch) return shooting(v);
   if (v.detector || (v.wave && !v.clip)) return science(v);
+  if (chapters[v.episode] && (v.book || v.first)) return chapters[v.episode][v.chapter || 1];
   if (v.first) return language(v) || people(v) || science(v);
 }
 
@@ -77,11 +89,6 @@ function say(panel) {
   return label;
 }
 
-function duration(v) {
-  return v.smil
-    ? Math.max(1, ...[...v.el.querySelectorAll('[dur]')].map((n) => parseFloat(n.getAttribute('dur')) || 0))
-    : 0;
-}
 function stopSource(v) {
   const toggle = v.figure.querySelector('.play,.diagram-toggle');
   if (toggle && /멈|정지/.test(toggle.textContent)) toggle.click();
@@ -91,9 +98,99 @@ function stopSource(v) {
   }
   if (v.clip) v.el.pause();
 }
+// Cues follow what moves in each set, e.g. keys, turning dials, page
+// rustles, latching plugs and stamps. Several opening and final scenes
+// define a specific cue directly on the task.
+const soundtrack = {
+  12: 'dial page page type type page stamp page dial dial plug page type type type stamp dial page stamp dial type plug'.split(
+    ' ',
+  ),
+  14: 'type stamp page dial stamp page page plug type page type plug click stamp type plug click page plug type plug plug page dial plug dial click plug stamp page plug dial dial dial plug dial click'.split(
+    ' ',
+  ),
+};
+
+// Chapters have their own first frame. Replaying, seeking or leaving the
+// notebook must keep the selected intervention and its observed outcome.
+function chapterStory(v, panel, task) {
+  const { host } = v;
+  const heading = node(host, 'div', 'rw-intro');
+  host.prepend(heading);
+  node(heading, 'strong', '', task.title);
+  node(heading, 'div', 'rw-question', task.question);
+  const badge = host.querySelector('.rw-badge');
+  const row = node(panel, 'div', 'rw-options');
+  const buttons = task.choices.map(({ label }, i) => button(row, label, () => play(i), 'rw-choice'));
+  const feedback = say(panel);
+  const hint = node(panel, 'div', 'rw-next');
+  const transport = node(panel, 'div', 'rw-transport');
+  const pause = button(
+    transport,
+    '멈춤',
+    () => {
+      if (v.anim) freeze();
+      else play(v.trial.i, v.trial.u === 1 ? 0 : v.trial.u);
+    },
+    'rw-back',
+  );
+  const time = node(transport, 'label', 'rw-time', '과정');
+  const slider = node(time, 'input');
+  slider.type = 'range';
+  slider.min = 0;
+  slider.max = 100;
+  const viewed = new Set();
+  function freeze() {
+    v.anim = null;
+    pause.textContent = v.trial.u === 1 ? '다시 보기' : '계속 보기';
+  }
+  function show(u) {
+    const { i } = v.trial;
+    v.trial.u = u;
+    slider.value = Math.round(u * 100);
+    if (u === 1) {
+      viewed.add(i);
+      feedback.textContent = task.choices[i].result;
+      const next = buttons.findIndex((_, j) => !viewed.has(j));
+      hint.textContent = next < 0 ? '' : '다음 비교  →  ' + task.choices[next].label;
+      buttons.forEach((b, j) => b.classList.toggle('rw-seen', viewed.has(j)));
+      pause.textContent = '다시 보기';
+    } else {
+      if (feedback.textContent) feedback.textContent = '';
+      if (hint.textContent) hint.textContent = '';
+    }
+  }
+  slider.onpointerdown = freeze;
+  slider.oninput = () => {
+    show(Number(slider.value) / 100);
+    freeze();
+    v.refresh();
+  };
+  function play(i, from = 0, manual = true) {
+    const option = task.choices[i];
+    v.trial = { task, i, u: from };
+    badge.textContent = option.label;
+    buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
+    const sound = task.sound || soundtrack[v.episode][v.chapter - 1] || 'start';
+    if (manual) cue(sound);
+    pause.textContent = '멈춤';
+    show(from);
+    v.animate(2400 * (1 - from), (t) => {
+      const u = from + (1 - from) * t;
+      if (manual && !reduced?.matches) {
+        if (t === 1) cue(viewed.size === buttons.length - 1 && !viewed.has(i) ? 'success' : 'next');
+        else if (v.trial.u < 0.54 && u >= 0.54) cue(sound === 'stamp' ? 'stamp' : 'click');
+      }
+      show(t === 1 ? 1 : u);
+    });
+  }
+  play(0, 0, false);
+}
+
 function story(v, panel, task) {
   const { host } = v;
-  node(panel, 'div', 'rw-question', task.question);
+  const heading = node(host, 'div', 'rw-intro');
+  host.prepend(heading);
+  node(heading, 'div', 'rw-question', task.question);
   const row = node(panel, 'div', 'rw-options');
   let last = -1;
   const choices = task.choices.map(({ label }, i) => button(row, label, () => choose(i), 'rw-choice'));
@@ -149,9 +246,9 @@ function story(v, panel, task) {
       v.refresh();
     }
   }
-  function choose(i) {
+  function choose(i, manual = true) {
     if (!v.trial) stopSource(v);
-    cue(v.launch ? 'fire' : 'start');
+    if (manual) cue(v.launch ? 'fire' : 'start');
     last = i;
     v.trial = { task, i, u: 0 };
     reset.hidden = false;
@@ -176,7 +273,7 @@ function story(v, panel, task) {
               : '공이 고리 위로 지나갔어요. 아래로 당기는 힘을 더 키워 보세요.';
         } else {
           feedback.textContent = task.choices[i].result;
-          if (!reduced?.matches) cue('next');
+          if (manual && !reduced?.matches) cue('next');
         }
       }
     });
@@ -191,6 +288,9 @@ function story(v, panel, task) {
     choices.forEach((b) => b.removeAttribute('aria-pressed'));
     v.refresh();
   };
+  // Start with a worked example. Paired illustrations must stay in sync
+  // until a reader explicitly chooses to run a different experiment.
+  if (v.first && !v.launch && !v.pair) choose(0, false);
   // Keep the diagram and its own controls available at any time.
   const controls = v.pair || v.figure;
   for (const evt of ['click', 'input'])
@@ -224,7 +324,7 @@ export function record(draw) {
 }
 
 function comparison(v, row, panel) {
-  const { el, figure, pair } = v;
+  const { figure, pair } = v;
   const range =
     pair?.querySelector('.atlas-controls input') || figure.querySelector('input[type=range]:not(.rw input)');
   const stages = v.steps;
@@ -233,8 +333,7 @@ function comparison(v, row, panel) {
     else if (range && !v.lab) {
       range.value = value ? range.max || 100 : range.min || 0;
       range.dispatchEvent(new Event('input', { bubbles: true }));
-    } else if (v.smil) el.setCurrentTime(duration(v) * (value ? 0.83 : 0.03));
-    else if (v.clip) v.clipMoment = value ? 0.87 : 0.11;
+    } else if (v.clip) v.clipMoment = value ? 0.87 : 0.11;
   };
   const compare = button(
     row,
@@ -244,6 +343,7 @@ function comparison(v, row, panel) {
         finish();
         return;
       }
+      cue('page');
       v.endGame?.();
       stopSource(v);
       change(0);
@@ -285,13 +385,26 @@ function comparison(v, row, panel) {
         'rw-hint',
         pair
           ? '화살표를 밀어 처음과 지금 모습을 비교해 보세요. 두 그림 아래 시간 막대로 오른쪽 장면을 바꿀 수 있어요.'
-          : v.smil
-            ? '가운데 화살표를 좌우로 밀어 보세요. 빛나는 점이 어디에서 어디로 옮겨 갔나요?'
-            : v.lab
-              ? '아래에서 조건을 바꿔 보세요. 경계선을 밀면 바꾸기 전과 후를 비교할 수 있어요.'
-              : '그림 가운데 선을 좌우로 밀어 보세요. 왼쪽에 처음 모습이 남아 있어요.',
+          : v.lab
+            ? '아래에서 조건을 바꿔 보세요. 경계선을 밀면 바꾸기 전과 후를 비교할 수 있어요.'
+            : '그림 가운데 선을 좌우로 밀어 보세요. 왼쪽에 처음 모습이 남아 있어요.',
       );
+      // Keep the observation and its explanation together. Readers can
+      // uncover the change themselves before revealing the answer.
+      const outcome =
+        stages.length === 3
+          ? stages[2].dataset.note || stages[2].title
+          : pair?.querySelector('.atlas-bridge')?.textContent.trim();
+      const why = outcome && node(panel, 'details', 'rw-reveal');
+      if (why) {
+        node(why, 'summary', '', pair ? '두 그림은 어떻게 이어질까요?' : '마지막에 무엇이 달라졌나요?');
+        node(why, 'div', '', outcome);
+        why.ontoggle = () => {
+          if (why.open) cue('next');
+        };
+      }
       v.clearCompare = () => {
+        if (why) why.remove();
         slide.remove();
         overlay.remove();
         tip.remove();
@@ -326,6 +439,7 @@ function sequence(v, row, panel) {
         v.endGame();
         return;
       }
+      cue('start');
       v.leaveCompare();
       v.steps[0].click();
       v.game = node(panel, 'div', 'rw-game');
@@ -362,11 +476,11 @@ function sequence(v, row, panel) {
           cue(index === 3 ? 'success' : 'next');
           feedback.textContent =
             index === 3
-              ? '세 장면을 순서대로 연결했어요.'
+              ? '마지막에 달라진 점을 확인해 보세요. ' + captions[2]
               : index + '단계가 맞아요. 이제 ' + (index + 1) + '단계 그림을 보세요.';
           prompt.textContent =
             index === 3
-              ? '처음부터 끝까지 다시 읽어 보세요.'
+              ? '세 장면을 차례로 이었어요.'
               : '지금 보이는 ' + (index + 1) + '단계에서는 무엇이 달라졌나요?';
           if (index === 3)
             for (const j of [0, 1, 2]) opts.append(opts.querySelector('[data-step="' + j + '"]'));
@@ -401,6 +515,7 @@ function clue(v, row, panel) {
         v.endGame();
         return;
       }
+      cue('start');
       v.leaveCompare();
       stopSource(v);
       v.game = node(panel, 'div', 'rw-game');
@@ -482,24 +597,24 @@ export function attach(v) {
   panel.className = 'rw-activity';
   host.querySelector('.rw-view').after(panel);
   if (task) {
-    story(v, panel, task);
-    soundButton(host);
+    if (v.book) chapterStory(v, panel, task);
+    else story(v, panel, task);
   } else {
     const row = node(panel, 'div', 'rw-options');
     if (v.steps.length === 3) sequence(v, row, panel);
-    else if (v.pair || v.smil) clue(v, row, panel);
+    else if (v.pair) clue(v, row, panel);
     comparison(v, row, panel);
     figure.addEventListener('click', (e) => {
       if (e.isTrusted && v.game && e.target.closest('.motion-controls,.diagram-toggle')) v.endGame();
     });
   }
-  host.dataset.activity = task
-    ? 'story'
-    : v.steps.length === 3
-      ? 'sequence'
-      : v.pair
-        ? 'pair'
-        : v.smil
-          ? 'word'
-          : 'compare';
+  soundButton(host);
+  // Only deliberate actions should make sound. The player invokes the same
+  // controls programmatically to seek and to prepare comparisons.
+  figure.addEventListener('click', (e) => {
+    if (!e.isTrusted || e.target.closest('.rw')) return;
+    if (e.target.closest('.motion-controls [role=group] button,.lab-controls button')) cue('click');
+    else if (e.target.closest('.play')) cue('start');
+  });
+  host.dataset.activity = task ? 'story' : v.steps.length === 3 ? 'sequence' : v.pair ? 'pair' : 'compare';
 }

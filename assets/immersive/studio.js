@@ -38,6 +38,19 @@ function paintDeck(g) {
       }
   }
 }
+// One fabric panel of the folding umbrella. Reuse its vertices for all
+// eight sections instead of rebuilding hundreds of short cylinders per frame.
+function canopyPanel() {
+  const panel = new T.SphereGeometry(1, 12, 12, 0, Math.PI / 4, 0, Math.PI / 2);
+  const pos = panel.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const edge = Math.sin(Math.PI * panel.getAttribute('uv').getX(i));
+    pos.setY(i, y + 0.16 * edge * (1 - y) ** 3);
+  }
+  panel.computeVertexNormals();
+  return panel;
+}
 export function createStudio() {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power', alpha: false });
   const scene = new T.Scene(),
@@ -45,6 +58,7 @@ export function createStudio() {
   const metal = new T.MeshStandardMaterial({ metalness: 0.32, roughness: 0.39 });
   const neon = new T.MeshBasicMaterial();
   const shapes = {
+    canopy: canopyPanel(),
     speck: new T.SphereGeometry(1, 6, 4),
     box: new T.RoundedBoxGeometry(1, 1, 1, 1, 0.045),
     orb: new T.SphereGeometry(1, 22, 14),

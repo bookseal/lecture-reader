@@ -1,12 +1,12 @@
-import { attach, burst, target } from './activity.js';
-import { createStudio } from './studio.js';
-import { room, accents } from './rooms.js';
+import { attach, burst, target } from './activity.js?v=stories3';
+import { createStudio } from './studio.js?v=stories3';
+import { room, accents } from './rooms.js?v=stories3';
 import { launch, waves, spin, detector } from './motion.js';
-import { project } from './project.js';
+import { project } from './project.js?v=stories3';
 
 const episode = +document.querySelector('[data-immersive]').dataset.immersive;
 const selector =
-  '.motion-scene,.atlas-canvas > svg[data-kind],figure.diagram > svg,figure.study-art > svg,figure.experiment > svg,figure.result-chart > svg,.reader-lab svg.lab-stage,figure > svg:has(#axis),figure > video:not([data-preview])';
+  '.motion-scene,.atlas-canvas > svg[data-kind],figure.diagram > svg,figure.study-art > .rw-transcript,figure.experiment > svg,figure.result-chart > svg,.reader-lab svg.lab-stage,figure > svg:has(#axis),figure > video:not([data-preview])';
 const sources = [...document.querySelectorAll(selector)];
 const active = new Set(),
   entries = new WeakMap();
@@ -41,7 +41,7 @@ function paint(now) {
   let again = false;
   for (const v of active) {
     if (v.flat || v.el.hasAttribute('hidden')) continue;
-    const running = v.anim || (!v.trial && (v.clip ? !v.el.paused : v.smil && !v.el.animationsPaused()));
+    const running = v.anim || (!v.trial && v.clip && !v.el.paused);
     if (running) again = true;
     if (!v.dirty && !running) continue;
     if (now - v.last < 50) {
@@ -57,7 +57,7 @@ function paint(now) {
       if (v.anim) {
         const a = v.anim;
         a.start ??= now;
-        const t = Math.min(1, (now - a.start) / a.ms);
+        const t = Math.min(1, Math.max(0, (now - a.start) / a.ms));
         a.tick(t);
         if (t >= 1) v.anim = null;
       }
@@ -122,16 +122,30 @@ function paint(now) {
 const resize = new ResizeObserver((records) => {
   for (const r of records) entries.get(r.target).refresh();
 });
+function pauseClock(v) {
+  if (v.anim?.start != null) {
+    v.anim.elapsed = performance.now() - v.anim.start;
+    v.anim.start = null;
+  }
+}
+function resumeClock(v) {
+  if (!document.hidden && v.anim?.elapsed != null) {
+    v.anim.start = performance.now() - v.anim.elapsed;
+    delete v.anim.elapsed;
+  }
+}
 const observe = new IntersectionObserver((records) => {
   for (const rec of records) {
     const v = entries.get(rec.target);
     if (rec.isIntersecting) {
       active.add(v);
+      resumeClock(v);
       if (!v.host) mount(v);
       v.watch.observe(v.el, { subtree: true, childList: true, attributes: true, characterData: true });
       v.refresh();
     } else {
       active.delete(v);
+      pauseClock(v);
       v.watch?.disconnect();
       // Hundreds of panels share a book. Release bitmap memory as each panel leaves.
       if (v.canvas) {
@@ -166,7 +180,7 @@ function mount(v) {
       ? '검출 실험실'
       : v.wave
         ? '파동 실험실'
-        : v.smil
+        : v.book
           ? '언어 모델 실험실'
           : v.spin
             ? '스핀 실험실'
@@ -233,6 +247,8 @@ function mount(v) {
     canvas.focus({ preventScroll: true });
     refresh();
   };
+  const alternate = v.book ? '실험 노트' : '도해 보기';
+  mode.textContent = alternate;
   mode.onclick = () => {
     close();
     // Switching projection is reversible. A subsequent change of the original
@@ -246,7 +262,7 @@ function mount(v) {
     host.classList.toggle('rw-flat', v.flat);
     el.classList.toggle('rw-source', !v.flat);
     el.inert = !v.flat;
-    mode.textContent = v.flat ? '입체 보기' : '도해 보기';
+    mode.textContent = v.flat ? '입체 보기' : alternate;
     refresh();
   };
   function rotate(x, y, zoom = 1) {
@@ -310,10 +326,6 @@ function mount(v) {
         refresh();
       });
   }
-  if (v.smil) {
-    figure.querySelector('.diagram-toggle')?.addEventListener('click', refresh);
-    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', refresh);
-  }
   v.draw = (k) => {
     const t = v.clip ? (v.clipMoment ?? el.currentTime / (el.duration || 9)) : Number(el.dataset.time) || 0;
     if (v.trial) {
@@ -348,13 +360,14 @@ for (const el of sources) {
     el,
     figure,
     episode,
+    chapter: Number(chapter?.slice(1)),
     first: el === sources[0],
     launch,
     wave,
     clip,
     detector: main && chapter === 'c2',
     accent: accents[episode],
-    smil: figure.matches('.study-art'),
+    book: figure.matches('.study-art'),
     floor: launch ? 2.1 : wave ? 2.34 : 2.24,
     last: 0,
   };
@@ -363,5 +376,12 @@ for (const el of sources) {
   observe.observe(figure);
 }
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) for (const v of active) v.refresh();
+  for (const v of active) {
+    if (document.hidden) {
+      pauseClock(v);
+    } else {
+      resumeClock(v);
+      v.refresh();
+    }
+  }
 });

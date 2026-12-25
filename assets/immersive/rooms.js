@@ -25,7 +25,7 @@ export function room(k, v) {
   const { box, mesh, ball, rod, ring, glow } = k,
     { floor: f, accent: a, episode: ep } = v;
   const y = -f;
-  const place = v.place;
+  const place = v.book ? locationFor(v) : v.place;
   const town = ['street', 'station', 'night'].includes(place);
   const natural = ['garden', 'field'].includes(place);
   const library =
@@ -223,5 +223,18 @@ function backdrop(k, v, town, natural) {
     mesh('cone', wood, x, 2.58, -3.94, 0.65, 0.47, 0.65);
     ball(gold, x, 2.34, -3.94, 0.18, true);
     glow(gold, x, 2.34, -3.94, 2.24, 0.77);
+  }
+}
+
+// Give scenes drawn from daily life a setting that matches the question.
+function locationFor({ episode, chapter: n }) {
+  if (episode === 14) {
+    if ([1, 5, 8, 9, 14, 18, 22, 23, 24, 29, 44, 47].includes(n)) return 'night';
+    if ([3, 6, 10, 13, 15, 16, 17, 19, 20, 21, 30, 37, 38, 39, 41, 46].includes(n)) return 'library';
+    if ([12, 26, 27, 32, 34, 42, 43].includes(n)) return 'garden';
+  } else {
+    if ([2, 7, 14, 18].includes(n)) return 'night';
+    if ([3, 4, 5, 6, 8, 12, 15, 16, 19].includes(n)) return 'library';
+    if ([10, 13, 20, 21].includes(n)) return 'garden';
   }
 }

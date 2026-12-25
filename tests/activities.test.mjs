@@ -1,18 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lesson, record, hits } from '../assets/immersive/activity.js';
+import { chapters, lesson, record, hits } from '../assets/immersive/activity.js';
 
 const scenes = [
   { episode: 1, launch: true, goal: 60, gravity: 1.85, floor: 2.1 },
   { episode: 1, detector: true },
   { episode: 1, wave: true },
-  ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14].map((episode) => ({ episode, first: true })),
+  ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((episode) => ({ episode, first: true })),
+  ...[12, 14].flatMap((episode) =>
+    Array.from({ length: episode === 12 ? 22 : 47 }, (_, j) => ({
+      episode,
+      chapter: j + 1,
+      first: !j,
+      book: true,
+    })),
+  ),
 ];
+
+// The old diagrams changed text on three identical boxes. Ignore every
+// label when checking motion, different outcomes, and chapter identity.
+function geometry(task, i, t) {
+  const scene = record((k) =>
+    task.draw(new Proxy(k, { get: (kit, key) => (key === 'text' ? () => {} : kit[key]) }), i, t),
+  );
+  return scene.signature();
+}
 
 for (const view of scenes) {
   const task = lesson(view);
   test('interactive illustration ' + view.episode + ' ' + task.question, () => {
     const results = new Set();
+    const shapes = new Set();
     assert.ok(task.choices.length >= (view.launch ? 1 : 2));
     for (const [i, option] of task.choices.entries()) {
       assert.ok(option.label);
@@ -37,6 +55,15 @@ for (const view of scenes) {
       }
       assert.ok(snapshot.same(record((k) => task.draw(k, i, 1))));
       results.add(snapshot.signature());
+      if (view.book) {
+        const end = geometry(task, i, 1);
+        assert.ok(
+          [0, 0.25, 0.5, 0.75].some((t) => geometry(task, i, t) !== end),
+          'static choice ' + option.label,
+        );
+        assert.ok(!shapes.has(end), 'only the words changed in ' + option.label);
+        shapes.add(end);
+      }
     }
     assert.equal(results.size, task.choices.length);
   });
@@ -73,4 +100,21 @@ test('comparison stores the original model when the reader changes the condition
   assert.ok(!before.same(snapshot()));
   v.gravity = 0;
   assert.ok(before.same(snapshot()));
+});
+test('every LLM chapter opens with a distinct physical scene and question', () => {
+  const titles = new Set(),
+    questions = new Set(),
+    opened = new Set();
+  for (const book of Object.values(chapters)) {
+    for (const task of Object.values(book)) {
+      assert.ok(task.title && !titles.has(task.title), task.title);
+      assert.ok(task.question && !questions.has(task.question), task.question);
+      const model = geometry(task, 0, 1);
+      assert.ok(!opened.has(model), task.title);
+      titles.add(task.title);
+      questions.add(task.question);
+      opened.add(model);
+    }
+  }
+  assert.equal(opened.size, 69);
 });
