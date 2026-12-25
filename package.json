@@ -3,6 +3,13 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "jose": "^6.2.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "build:reader": "esbuild scripts/supabase-reader.js --bundle --minify --format=esm --outfile=assets/supabase-reader.js"
   }
 }
