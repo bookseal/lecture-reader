@@ -48,8 +48,27 @@ const melodies = {
   next: [523, 784],
   plug: [220, 440, 880],
 };
-export function cue(type) {
+let recording;
+export function cue(type, volume = 1) {
   if (!enabled || document.hidden || audio?.state !== 'running') return;
+  if (type === 'recording') {
+    recording?.disconnect();
+    if (!volume) return;
+    recording = audio.createGain();
+    recording.gain.value = volume;
+    recording.connect(bus);
+    const main = bus;
+    bus = recording;
+    try {
+      [392, 440, 523, 440, 392, 330, 392].forEach((hz, i) => {
+        brush(460, 910, i * 0.25, 0.33, 0.18);
+        note(hz, hz, i * 0.25, 0.32, 0.12);
+      });
+    } finally {
+      bus = main;
+    }
+    return;
+  }
   if (type === 'drop') {
     note(411, 1034, 0, 0.139, 0.12);
     note(686, 418, 0.119, 0.231, 0.064);

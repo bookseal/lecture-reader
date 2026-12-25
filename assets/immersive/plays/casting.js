@@ -1,7 +1,7 @@
 import { script } from './theatre.js';
 import { set12 } from '../set12.js';
 import { set14 } from '../set14.js';
-import { experiment, exhibit } from './experiments.js';
+import { experiment, exhibit } from './experiments.js?v=touch1';
 import { plan, labWorld } from './physics.js';
 
 let edition;

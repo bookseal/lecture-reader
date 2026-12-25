@@ -100,6 +100,7 @@ export function experiment(v) {
 export function exhibit(intro, props) {
   const cast = props.split(' ');
   return {
+    cast,
     intro,
     draw(k, v, t, sample) {
       const p = t * 3;

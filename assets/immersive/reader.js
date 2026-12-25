@@ -1,6 +1,7 @@
-import { trialScene } from './plays/casting.js';
-import { attach, burst, target } from './activity.js?v=cast2';
-import { prepare, mountFolio } from './folio.js?v=cast2';
+import { exhibits, mountTouch } from './touch/index.js';
+import { trialScene } from './plays/casting.js?v=touch1';
+import { attach, burst, target } from './activity.js?v=touch1';
+import { prepare, mountFolio } from './folio.js?v=touch1';
 import { createStudio } from './studio.js?v=stories3';
 import { room, accents } from './rooms.js?v=stories3';
 import { launch, waves, spin, detector } from './motion.js?v=cast2';
@@ -9,7 +10,7 @@ import { project } from './project.js?v=cast2';
 const episode = +document.querySelector('[data-immersive]').dataset.immersive;
 const selector =
   '.motion-scene,.atlas-canvas > svg[data-kind],figure.diagram > svg,figure.study-art > .rw-transcript,figure.experiment > svg,figure.result-chart > svg,.reader-lab svg.lab-stage,figure > svg:has(#axis),figure > video:not([data-preview])';
-await prepare(episode);
+const [, factory] = await Promise.all([prepare(episode), exhibits(episode)]);
 const sources = [...document.querySelectorAll(selector)];
 const active = new Set(),
   entries = new WeakMap();
@@ -44,7 +45,7 @@ function paint(now) {
   let again = false;
   for (const v of active) {
     if (v.flat || v.el.hasAttribute('hidden')) continue;
-    const running = v.anim || (!v.trial && v.clip && !v.el.paused);
+    const running = v.anim || (!v.touch?.active && !v.trial && v.clip && !v.el.paused);
     if (running) again = true;
     if (!v.dirty && !running) continue;
     if (now - v.last < 50) {
@@ -75,6 +76,13 @@ function paint(now) {
       }
       const t = v.clip ? el.currentTime / (el.duration || 9) : Number(el.dataset.time) || 0;
       v.ctx ??= canvas.getContext('2d', { alpha: false });
+      if (v.touch?.active) {
+        v.touch.snapshot?.(engine);
+        engine.render(v.ctx, v, v.touch.draw);
+        v.host.dataset.ready = 'true';
+        v.dirty = false;
+        continue;
+      }
       let caption = el.getAttribute('aria-label');
       if (v.trial) caption = v.trial.task.question + ' ' + v.trial.task.choices[v.trial.i].label;
       else if (v.launch) {
@@ -145,7 +153,8 @@ const observe = new IntersectionObserver((records) => {
       active.add(v);
       resumeClock(v);
       if (!v.host) mount(v);
-      v.watch.observe(v.el, { subtree: true, childList: true, attributes: true, characterData: true });
+      if (!v.touch?.active)
+        v.watch.observe(v.el, { subtree: true, childList: true, attributes: true, characterData: true });
       v.refresh();
     } else {
       active.delete(v);
@@ -154,6 +163,7 @@ const observe = new IntersectionObserver((records) => {
       // Hundreds of panels share a book. Release bitmap memory as each panel leaves.
       if (v.canvas) {
         v.releaseBook();
+        v.touch?.release?.();
         v.canvas.width = 1;
         v.canvas.height = 1;
         delete v.host.dataset.ready;
@@ -356,6 +366,7 @@ function mount(v) {
   };
   attach(v);
   mountFolio(v);
+  v.touch = mountTouch(v, factory);
   el.before(host);
   el.classList.add('rw-source');
   el.inert = true;

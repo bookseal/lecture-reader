@@ -720,3 +720,401 @@ body :is(.lab-visual, .atlas-canvas):has(> .rw) {
 :is(figure, .motion-panel):has(> .rw-solving:not(.rw-flat)) > .motion-controls {
   display: none;
 }
+
+/* The apparatus occupies the same stage as the four-scene reading. */
+.rw.rx-live > :is(.rw-folio, .rw-activity, .rw-intro, label, .rw-note, .rw-readout),
+.rw.rx-live .rw-badge,
+.rw:not(.rx-live) :is(.rx-head, .rx-panel, .rx-knob, .rx-badge),
+.rw.rx-camera .rx-knob,
+.rw.rx-running .rx-knob,
+.rw .rx-switch [hidden],
+.rw .rx-panel [hidden],
+:is(figure, .motion-panel):has(.rx-live:not(.rw-flat))
+  > :is(.motion-controls, .motion-note, figcaption, .diagram-toggle),
+.atlas-pair:not(:has(.rw:not(.rx-live), .rw-flat)):has(.rx-live) .atlas-controls {
+  display: none !important;
+}
+.rw .rx-head,
+.rw .rx-panel,
+.rw .rx-switch {
+  font:
+    15px/1.65 system-ui,
+    sans-serif;
+  letter-spacing: -0.012em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  color: #e9f1f8;
+  text-align: left;
+}
+.rw .rx-head {
+  padding: 15px 18px 14px;
+  background: linear-gradient(115deg, #173646, #102538);
+  border-bottom: 1px solid #395364;
+}
+.rw .rx-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 18px;
+  line-height: 1.34;
+  margin-bottom: 6px;
+}
+.rw .rx-title strong {
+  color: #fff6e5;
+  font-weight: 710;
+}
+.rw .rx-tag {
+  font-size: 12px;
+  font-weight: 730;
+  color: #85ffe0;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rw .rx-tag:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #76ebcb;
+  box-shadow: 0 0 12px #4fd5b5;
+}
+.rw .rx-panel {
+  background: #0d2130;
+  border-top: 1px solid #28485b;
+  padding: 12px 16px;
+}
+.rw .rx-parameter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 9px;
+  align-items: baseline;
+}
+.rw .rx-parameter strong {
+  font-size: 15px;
+  color: #f1f6ff;
+}
+.rw .rx-parameter output {
+  color: #ffcf78;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rw .rx-range {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 32px;
+  appearance: none;
+  cursor: ew-resize;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+}
+.rw .rx-range::-webkit-slider-runnable-track {
+  border-radius: 5px;
+  height: 6px;
+  background: linear-gradient(90deg, #68e3c4 var(--at), #3b5a6a var(--at));
+}
+.rw .rx-range::-webkit-slider-thumb {
+  appearance: none;
+  background: #9bfde2;
+  width: 21px;
+  height: 21px;
+  border: 3px solid #154b4c;
+  margin-top: -8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #85d6c1;
+}
+.rw .rx-range::-moz-range-track {
+  height: 6px;
+  background: #3b5a6a;
+}
+.rw .rx-range::-moz-range-thumb {
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  background: #9bfde2;
+}
+.rw :is(.rx-controls, .rx-options, .rx-switch, .rx-sketch) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.rw .rx-switch {
+  padding: 8px 13px;
+  border-top: 1px solid #264257;
+  justify-content: space-between;
+}
+.rw .rx-controls {
+  margin-top: 10px;
+}
+.rw :is(.rx-panel, .rx-switch, .rx-sketch) button {
+  appearance: none;
+  font:
+    630 14px/1.42 system-ui,
+    sans-serif;
+  width: auto;
+  min-height: 38px;
+  min-width: 38px;
+  margin: 0;
+  border: 1px solid #4a697e;
+  border-radius: 8px;
+  color: #deedf8;
+  background: #153144;
+  cursor: pointer;
+  padding: 7px 12px;
+  letter-spacing: 0;
+  text-align: center;
+}
+.rw :is(.rx-panel, .rx-switch, .rx-sketch) button:hover {
+  border-color: #85ffe0;
+  background: #1d4655;
+}
+.rw .rx-options button {
+  min-height: 33px;
+  background: #0d2130;
+  color: #c2deed;
+  font-size: 13px;
+  padding: 5px 10px;
+}
+.rw .rx-options {
+  justify-content: space-between;
+}
+.rw .rx-panel button.rx-primary {
+  color: #082733;
+  background: #88f4d4;
+  border-color: #a7ffe8;
+  flex: 1;
+}
+.rw .rx-panel button.rx-primary:hover {
+  background: #a9ffea;
+}
+.rw :is(.rx-panel, .rx-switch, .rx-sketch) button[aria-pressed='true'] {
+  background: #174947;
+  border-color: #78eac7;
+  color: #adffeb;
+}
+.rw .rx-switch button {
+  font-size: 13px;
+  min-height: 33px;
+  background: transparent;
+  border-color: transparent;
+  color: #99ddf1;
+  padding: 5px 6px;
+}
+.rw .rx-switch .rx-switcher:after {
+  content: '  ↗';
+}
+.rw .rx-answer {
+  margin-top: 12px;
+  border-radius: 8px;
+  padding: 11px 13px;
+  background: #152f41;
+  border-left: 3px solid #68dabc;
+  color: #effaff;
+}
+.rw .rx-held {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 28% 1fr;
+  align-items: center;
+  border-top: 1px solid #40596b;
+  margin-top: 10px;
+  padding-top: 10px;
+  color: #ffdfac;
+  font-size: 14px;
+}
+.rw .rx-held canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.rw.rx-live:not(.rx-camera) .rw-view canvas {
+  cursor: ew-resize;
+}
+.rw .rx-badge {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  max-width: 68%;
+  color: #ffda91;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 9px;
+  background: #041321de;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.rw .rx-knob {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #12212b99;
+  box-shadow:
+    0 0 0 2px #fff0bf,
+    0 0 0 6px #ffca5e42,
+    0 1px 9px #12212b;
+  color: #ffe6a5;
+}
+.rw .rx-knob i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffd077;
+  box-shadow: 0 0 12px #ffbd3b;
+}
+.rw .rx-knob:before,
+.rw .rx-knob:after {
+  content: '';
+  position: absolute;
+  border: 6px solid transparent;
+  border-right: 8px solid currentColor;
+  right: calc(100% + 8px);
+  filter: drop-shadow(0 1px 3px #12212b);
+}
+.rw .rx-knob:after {
+  right: auto;
+  left: calc(100% + 8px);
+  transform: rotate(180deg);
+}
+@container (max-width:460px) {
+  .rw .rx-head,
+  .rw .rx-panel {
+    padding: 11px 12px;
+  }
+  .rw .rx-badge {
+    font-size: 11px;
+    left: 5px;
+    top: 4px;
+    padding: 3px 6px;
+  }
+  .rw .rx-head,
+  .rw .rx-panel {
+    font-size: 14px;
+  }
+  .rw .rx-title {
+    font-size: 17px;
+  }
+  .rw .rx-panel button {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+  .rw .rx-controls button.rx-primary {
+    flex-basis: 100%;
+  }
+  .rw .rx-controls button:not(.rx-primary) {
+    flex: 1;
+  }
+  .rw .rx-knob {
+    width: 19px;
+    height: 19px;
+  }
+  .rw .rx-knob i {
+    width: 9px;
+    height: 9px;
+  }
+  .rw .rx-held {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .rw .rx-held canvas {
+    max-width: 155px;
+  }
+}
+.rw .rx-sketch {
+  padding: 10px 14px;
+  border-top: 1px solid #2c4759;
+}
+.rw .rx-sketch-hint {
+  width: 100%;
+  margin-bottom: 3px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #deedf6;
+}
+.rw .rx-sketch button[disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+.rw .rw-view canvas.rx-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: none;
+  pointer-events: none;
+}
+.rw .rw-view canvas.rx-ink[hidden] {
+  display: none;
+}
+.rw .rw-view canvas.rx-ink.rx-drawing {
+  touch-action: none;
+  cursor: crosshair;
+  pointer-events: auto;
+}
+.rw .rw-sound {
+  z-index: 2;
+}
+.rw.rx-live:not(.rx-camera) .rw-bar :is([data-home], [data-out], [data-in]) {
+  display: none;
+}
+.rw.rx-live:not(.rx-camera):not(.rw-flat) .rw-view:has(.rx-knob):after {
+  content: '↔  그림을 좌우로 끌어 보세요';
+  position: absolute;
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  font-size: clamp(11px, 2.5cqw, 13px);
+  font-weight: 620;
+  letter-spacing: 0;
+  color: #ffdc99;
+  background: #0c1929de;
+  border-radius: 15px;
+  padding: 2px 10px;
+  pointer-events: none;
+}
+.rw.rx-live.rx-puzzle:not(.rx-camera) .rw-view canvas {
+  cursor: grab;
+  touch-action: none;
+}
+.rw.rx-live.rx-puzzle:not(.rx-camera) .rw-view canvas:active {
+  cursor: grabbing;
+}
+.rw .rx-pieces {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 9px;
+}
+.rw .rx-panel .rx-pieces button {
+  width: 100%;
+  text-align: left;
+  line-height: 1.6;
+  font-weight: 550;
+  padding: 8px 11px;
+}
+.rw .rx-pieces button:disabled {
+  opacity: 0.77;
+  cursor: default;
+}
+.rw .rx-guide {
+  color: #c0d6ee;
+  font-size: 14px;
+}
+@container (max-width:460px) {
+  .rw .rx-pieces {
+    grid-template-columns: 1fr;
+  }
+}

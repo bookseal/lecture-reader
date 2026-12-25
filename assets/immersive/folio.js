@@ -1,7 +1,7 @@
-import { loadPlays, direct, trialScene } from './plays/casting.js';
+import { loadPlays, direct, trialScene } from './plays/casting.js?v=touch1';
 // One page-turn control over the actual lesson clock. The four miniatures are
 // evaluated from the model, never by seeking the live player or saving images.
-import { cue } from './feedback.js?v=cast2';
+import { cue } from './feedback.js?v=touch1';
 import { project } from './project.js?v=cast2';
 import { launch, waves, detector, spin, filters, flip } from './motion.js?v=cast2';
 import { bench } from './tales/bench.js';
