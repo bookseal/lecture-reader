@@ -31,3 +31,9 @@ body.world-layout #world-launch{display:none}
 body.world-theater #world-stage{right:0;border:0}
 body.world-theater{overflow:hidden}
 #world-stage[hidden],#world-launch[hidden]{display:none!important}
+.world-bar{flex-wrap:wrap}
+#world-stage .lab-tools button[aria-pressed=true]{background:#126459;border-color:#80f5d7}
+#world-stage .world-bar button{background:#0b1e2ae8;backdrop-filter:blur(8px)}
+#world-stage .world-bar button:hover{border-color:#80f5d7}
+#world-stage .world-foot{background:linear-gradient(transparent,#061625 94%)}
+@media(max-width:1120px){#world-stage .world-bar button{font-size:12px;padding:.4em .6em}.world-bar{padding:10px}}

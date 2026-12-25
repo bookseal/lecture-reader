@@ -16,3 +16,8 @@ body{min-width:960px} main{grid-template-columns:minmax(0,1fr) clamp(320px,25vw,
   .zoom{right:8px;bottom:58px}.zoom button{min-height:25px}
   .focus-mode .viewport{height:calc(100dvh - 54px)}
 }
+.extra{background:#102831;padding:.1em .85em .9em;border:1px solid #366069;border-radius:12px;margin:14px 0}
+.extra p{color:#d4e3e5;line-height:1.55;font-size:14px}
+.extra h3,#probe-read{color:#ffc886}
+#sound[aria-pressed=true]{color:#85ffe2}
+@media(max-width:530px){.top{gap:4px}.top button{padding:4px;font-size:12px}.top a{max-width:70px}.top h1{font-size:14px}}

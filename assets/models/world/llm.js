@@ -3,9 +3,9 @@ export function readLLM() { return document.body.worldModelState; }
 export function isLLMPlaying() { return Boolean(readLLM()?.playing); }
 
 export const worldNotes = {
-  pre:['일기예보 방송국','창밖에 눈이 올 때 다음 말 세 개에 배정한 확률을 눈금통의 높이로 읽어 보세요.'],
-  fine:['우편 분류 창구','같은 질문이 두 답변 창구로 나뉩니다. 창구에 쌓이는 우편물 높이는 각 답변의 확률입니다.'],
-  series:['기차역 행선판','행선판 위쪽의 입력 창과 아래쪽의 정답 창이 한 정거장 어긋나 있습니다.'],
+  pre:['다음 말 실험실','통을 누르면 예문의 답이 바뀝니다. 높이는 그 말을 뽑을 확률이에요. 실제 모델에서는 이 값이 숫자로 저장됩니다.'],
+  fine:['우편 분류 창구','창구를 눌러 가르칠 답을 고르세요. 편지 더미가 높을수록 그 답이 뽑히기 쉬워요.'],
+  series:['기차역 행선판','윗줄에서 시작할 낱말을 누르세요. 아랫줄의 금색 칸이 한 칸씩 오른쪽에 있는 이유는 무엇일까요?'],
   'ep12-tokenizer':['활판 인쇄소','활자의 폭과 개수는 사전에 따라 달라져도 조판한 문장은 같습니다.'],
   'ep12-shift':['책갈피가 있는 독서대','위아래 책갈피는 한 어절 어긋납니다. 두 금색 표지가 한 학습 쌍입니다.'],
   'ep12-mask':['덧문 달린 상점','선택한 자리에서 참고할 수 있는 단어의 덧문만 열립니다.'],
@@ -35,6 +35,11 @@ const spaced=(i,n,w=5.4)=>-w/2+(i+.5)*w/n;
 export function buildLLM(kit,key) {
   const objects=new Map(), signs=new Map(), palette=new Map();
   let sequence=0, lastState, lastPlaying;
+  let pick=null;
+  function bind(object){
+    const index=pick;
+    object.userData.pick=index===null?null:()=>document.dispatchEvent(new CustomEvent('lab-pick',{detail:index}));
+  }
   function shape(type,x,y,z,w,h,d,color,rz=0) {
     const slot=type+sequence++;
     let mesh=objects.get(slot);
@@ -49,7 +54,7 @@ export function buildLLM(kit,key) {
     mesh.material=palette.get(color);
     mesh.rotation.set(0,0,0);
     mesh.position.set(x,y,z); mesh.scale.set(w,h,d); mesh.rotation.z=rz;
-    mesh.visible=true;
+    bind(mesh);mesh.visible=true;
     return mesh;
   }
   const box=(...a)=>shape('box',...a);
@@ -59,7 +64,7 @@ export function buildLLM(kit,key) {
     const slot=sequence++ + ':' + text;
     let sprite=signs.get(slot);
     if(!sprite){sprite=kit.label(String(text),x,y,z,w); signs.set(slot,sprite);}
-    sprite.position.set(x,y,z); sprite.visible=true;
+    bind(sprite);sprite.position.set(x,y,z); sprite.visible=true;
   }
   function board(x,y,z,w,h,caption,c=wood,face=cream){
     box(x,y,z,w,h,.13,c);
@@ -82,24 +87,30 @@ export function buildLLM(kit,key) {
   }
   const draw={
     pre(s){
-      // The forecast desk faces a window with a fixed snowy view.
-      box(0,1.41,-1.18,5.25,1.52,.22,ink);
-      box(0,1.41,-1.04,5.02,1.31,.07,blue);
-      for(const [x,y] of [[-2.16,1.73],[-1.48,1.12],[-.86,1.68],[.17,1.11],[1.19,1.71],[2.12,1.21]])ball(x,y,-.96,.065,cream);
-      box(0,1.43,-.96,.08,1.32,.07,cream);
-      board(0,2.24,-1.08,2.52,.39,'창밖에 눈이 …',ink,blue);
+      board(0,2.19,-1.08,3.48,.6,'창밖에 눈이 …',ink,blue);
+      for(const x of [-1.56,1.56])box(x,.97,-1.08,.09,1.94,.1,ink);
       for(const [i,p] of s.p.entries()){
+        pick=i;
         const x=spaced(i,3);
-        stack(x,.18,p*1.7,colors[i]);
-        board(x,.32,1.03,1.38,.4,['내린다','녹는다','달린다'][i],ink);
+        drum(x,.10,0,.65,.18,ink);
+        drum(x,.21,0,.56,.05,s.target===i?brass:gray);
+        const h=Math.max(.009,p*1.63);
+        drum(x,.25+h/2,0,.435,h,colors[i]);
+        const glass=drum(x,1.09,0,.48,1.7,'#97e6ec');
+        Object.assign(glass.material,{transparent:true,opacity:.19,depthWrite:false,roughness:.16});
+        for(let j=0;j<=10;j++)box(x+.18,.25+j*.163,.46,j%5?.09:.23,.014,.025,cream);
+        drum(x,1.965,0,.505,.09,ink);
+        drum(x,2.025,0,.32,.045,s.target===i?brass:blue);
+        board(x,.32,1.03,1.38,.4,['내린다','녹는다','달린다'][i],ink,s.target===i?brass:cream);
       }
+      pick=null;
     },
     fine(s){
       shelf(0,.55,-.2,5.3,1.6);
       s.p.forEach((p,i)=>{
-        const x=i?1.38:-1.38;
+        pick=i;const x=i?1.38:-1.38;
         box(x,1.05,-.65,1.95,.91,.52,i?blue:mint);
-        box(x,1.17,-.36,1.4,.12,.04,ink);
+        box(x,1.17,-.36,1.4,.12,.04,s.target===i?brass:ink);
         const h=p*1.12;
         box(x,.65+h/2,.4,1.32,h,.78,cream);
         for(let j=1;j<5;j++)box(x,.65+h*j/5,.805,1.28,.014,.015,oak);
@@ -112,11 +123,12 @@ export function buildLLM(kit,key) {
       [1.47,.7].forEach((y,row)=>{
         box(0,y,-.32,6,.58,.25,ink);
         s.tokens.forEach((v,i)=>{
-          const active=i>=s.step+row&&i<s.step+row+3;
+          const active=i>=s.step+row&&i<s.step+row+s.span;
+          pick=i-row>=0&&i-row<=n-s.span-1?i-row:null;
           board(spaced(i,n,5.8),y,-.14,.69,.48,v,ink,active?(row?brass:mint):gray);
         });
       });
-      sign('입력 창   /   다음 정거장',0,2.11,-.25,3);
+      pick=null;sign('읽은 말   /   다음 말',0,2.11,-.25,3);
     },
     'ep12-tokenizer'(s){
       shelf(0,.47,-.08,5.65,1.6);
@@ -344,7 +356,7 @@ export function buildLLM(kit,key) {
     lastState=state;lastPlaying=state.playing;
     for(const item of objects.values())item.visible=false;
     for(const item of signs.values())item.visible=false;
-    sequence=0;
+    pick=null;sequence=0;
     draw[key](state);
   };
 }

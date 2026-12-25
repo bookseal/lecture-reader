@@ -1,5 +1,5 @@
 export const topicNotes = {
-  'ep1-polarizers': ['회전하는 편광 필터', '흰 선은 각 판의 투과축입니다. 필터를 지난 빛의 세기를 광선 굵기로 비교하세요.'],
+  'ep1-polarizers': ['회전하는 편광 필터', '두 판 사이에 조절판을 끼우고 3D 판을 눌러 보세요. 흰 선이 15°씩 돌아갑니다. 빛이 가장 많이 통과하는 각도는 몇 도일까요?'],
   'ep2-lab': ['은행 창구와 은행 열매', '돈과 열매가 놓인 진열대 사이에서 흰 표식이 어느 쪽으로 움직이는지 보세요. 위치는 예시 좌표의 금융·열매 성분 차이입니다.'],
   'ep3-lab': ['발표 원고를 펼친 동료', '첫 문단을 내밀면 동료의 오늘 일정에 따라 함께 읽을 자리가 생기는지 살펴보세요.'],
   'ep4-lab': ['동네 수리 모임', '초대장의 첫 문장과 수리 도구를 쥔 사람이 어떻게 짝을 이루는지 살펴보세요.'],
@@ -44,21 +44,36 @@ function polarizers(k) {
   k.box(-2.65,1,0,.65,.65,.64,navy);
   k.box(2.7,1,0,.15,1.3,1.25,navy);
   const detector=k.sphere(2.55,1,0,.14,cream);
+  const pulse=Array.from({length:4},()=>k.sphere(0,1,0,.05,cream));
+  for(const o of pulse)o.material.emissive.setHex(0x93ffe6);
   const panels=Array.from({length:3},()=>assembly(k,()=>{
     k.box(0,.08,0,.47,.16,.85,navy);
     k.box(0,.48,0,.13,.8,.13,navy);
     const disc=k.cylinder(0,1,0,.66,.66,.12,teal);
     disc.rotation.z=Math.PI/2;
+    Object.assign(disc.material,{transparent:true,opacity:.52,depthWrite:false});
     k.box(-.09,1,0,.06,1.18,.065,cream);
+    const ring=new k.THREE.Mesh(new k.THREE.TorusGeometry(.66,.045,10,40),k.material(navy));
+    ring.position.y=1;ring.rotation.y=Math.PI/2;k.group.add(ring);
+    for(let j=0;j<12;j++){
+      const a=Math.PI*j/6;
+      k.box(-.08,1+.60*Math.cos(a),.60*Math.sin(a),.02,.064,.018,gold).rotation.x=a;
+    }
   }));
   const beams=Array.from({length:4},()=>k.box(0,1,0,1,1,1,gold));
-  return ({filters,readings,boundary})=>{
+  return ({filters,readings,boundary},time=0)=>{
     if(!filters)return;
     const centers=filters.length===2?[-.9,.9]:[-1.45,0,1.45];
     panels.forEach((p,i)=>{
       p.visible=i<filters.length;
       if(!p.visible)return;
       p.position.x=centers[i];
+      p.children.forEach(o=>o.userData.pick=()=>{
+        if(filters.length===2){document.querySelector('#positions').children[2].click();return}
+        const slider=document.querySelector(filters[i].name==='분석판'?'#last-axis':'#angle');
+        slider.value=+slider.value>=90?0:Math.min(90,+slider.value+15);
+        slider.dispatchEvent(new Event('input',{bubbles:true}));
+      });
       p.children[3].rotation.x=filters[i].angle*Math.PI/180;
       p.children[2].material.color.setHex(filters[i].adjustable?gold:teal);
       p.children[0].material.color.setHex(i===boundary||i===boundary-1?0x7192a3:navy);
@@ -66,11 +81,18 @@ function polarizers(k) {
     const ends=[-2.35,...centers,2.56];
     beams.forEach((beam,i)=>{
       beam.visible=i<readings.length && readings[i]>0;
+      pulse[i].visible=beam.visible;
       if(!beam.visible)return;
+      pulse[i].position.x=ends[i]+(ends[i+1]-ends[i])*((time*.76)%1);
+      pulse[i].scale.setScalar(.165*Math.sqrt(readings[i]));
+      beam.material.emissive.setHex(0xf2912a);
+      beam.material.emissiveIntensity=readings[i];
+      Object.assign(beam.material,{transparent:true,opacity:.66,depthWrite:false});
       beam.position.x=(ends[i]+ends[i+1])/2;
       const width=.24*Math.sqrt(readings[i]);
       beam.scale.set(ends[i+1]-ends[i],width,width);
     });
+    detector.material.emissive.setRGB(4*readings.at(-1),2*readings.at(-1),.2*readings.at(-1));
     detector.material.color.setHex(readings.at(-1)>0?gold:0x485463);
   };
 }
@@ -82,13 +104,14 @@ function attention(k) {
   k.label('금융',-2,1.75,-.55,1.05);k.label('열매',2,1.75,-.55,1.05);
   k.box(0,.12,.3,4.5,.09,.18,navy);
   const marker=k.sphere(0,.29,.3,.17,cream);
-  const words=['돈을','맡긴','불에','볶은','은행'];
+  const words=['돈을','맡긴','팬에','볶은','은행'];
   const tiles=words.map((word,i)=>assembly(k,()=>{
     const x=[-1.65,0,-1.65,0,1.65][i];k.box(x,.13,1.1,1.3,.18,.55,navy);
     k.label(word,x,.48,1.1,1);
   }));
-  return ({context=0,share=0,token=0})=>{
-    marker.position.x=(context?1:-1)*1.92*share;
+  tiles.forEach((tile,i)=>tile.children.forEach(o=>o.userData.pick=()=>document.getElementById('t'+(i===4?2:i%2)).click()));
+  return ({context=0,share=0,token=0,position})=>{
+    marker.position.x=position??(context?1:-1)*1.92*share;
     tiles.forEach((tile,i)=>{
       tile.visible=i===4||Math.floor(i/2)===context;
       tile.children[0].material.color.setHex((i===4?2:i%2)===token?teal:navy);

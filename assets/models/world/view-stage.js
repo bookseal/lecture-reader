@@ -1,3 +1,4 @@
+import {consoleKit,samplingEffect} from './console.js';
 import * as THREE from '../life-atlas/three.js';
 import {buildBench,toolkit} from './bench.js';
 
@@ -22,7 +23,7 @@ export async function openWorld(key,desktop,inline) {
   stage.id='world-stage';stage.setAttribute('role','region');stage.setAttribute('aria-label',notes[key][0]+' 3D 실습');
   stage.innerHTML='<div class="world-bar"><button type="button" data-view="diagram">도해만 보기</button><div class="world-tools"><button type="button" data-view="theater" aria-pressed="false">무대 넓히기</button><button type="button" data-view="full">전체화면</button></div></div><div class="world-foot"><div class="world-caption"><strong></strong><p></p></div><div class="world-tools" role="group" aria-label="카메라 조작"><button type="button" data-view="out" aria-label="축소">−</button><button type="button" data-view="in" aria-label="확대">＋</button><button type="button" data-view="home">시점 복원</button></div></div>';
   stage.querySelector('strong').textContent=notes[key][0];
-  stage.querySelector('p').textContent=notes[key][1];
+  stage.querySelector('p').textContent=notes[key][1]+(inline && inline.element.querySelector('input[type=range],select')?' 물체를 누르면 첫 번째 조건이 바뀝니다.':/^ep(12|14)-/.test(key)?' 물체를 눌러 다음 조건을 보세요.':'');
   const canvas=renderer.domElement;canvas.tabIndex=0;canvas.setAttribute('role','img');
   canvas.setAttribute('aria-label',notes[key][0]+'. 드래그 또는 방향키로 회전, 스크롤 또는 더하기·빼기로 확대와 축소.');
   canvas.title='드래그로 회전 · 스크롤로 확대';
@@ -33,12 +34,12 @@ export async function openWorld(key,desktop,inline) {
   let dirty=true,signature='',active=false,wide=false,requested=true,simTime=0,last=0,frame=0,yaw,pitch,zoom,lost=false;
   const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
   function position() {
-    const dist=(inline?Math.max(8.5,12.5/camera.aspect):Math.max(7.6,10.9/camera.aspect))*zoom;
-    const cy=.78;
+    const dist=(inline?Math.max(8.5,12.5/camera.aspect):Math.max(8.1,12.75/camera.aspect))*zoom;
+    const cy=.86;
     camera.position.set(dist*Math.sin(yaw)*Math.cos(pitch),cy+dist*Math.sin(pitch),dist*Math.cos(yaw)*Math.cos(pitch));
     camera.lookAt(0,cy,0);dirty=true;
   }
-  function home(){yaw=.15;pitch=.39;zoom=1;position();}
+  function home(){yaw=key==='ep1-polarizers'?-.42:.15;pitch=.37;zoom=1;position();}
   home();
   function resize() {
     if(!active || lost)return;
@@ -47,6 +48,8 @@ export async function openWorld(key,desktop,inline) {
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(2700000/(w*h))));
     renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();position();
   }
+  const shower=samplingEffect(scene,key);
+  const meter=consoleKit(stage,scene,group,camera,key,inline,()=>{dirty=true;});
   let previousBackground;
   function render(now) {
     frame=0;
@@ -57,8 +60,9 @@ export async function openWorld(key,desktop,inline) {
       last=now;
       const state=read(key);
       const nextSignature=moving?'':JSON.stringify(state);
-      if(moving||dirty||signature!==nextSignature||scene.background!==previousBackground){
+      if(shower(now)||moving||dirty||signature!==nextSignature||scene.background!==previousBackground){
         if(state)update(state,simTime);
+        meter(state);
         renderer.render(scene,camera);
         signature=nextSignature;previousBackground=scene.background;dirty=false;
       }

@@ -54,7 +54,7 @@ export function startTour({stage, steps, show, motion}) {
   for (const type of ['click', 'input', 'change']) {
     document.addEventListener(type, event => {
       if (event.target.closest('button, input, select') &&
-          !event.target.closest('#full, #focus, #expand, #world-stage, #world-launch')) takeOver(event);
+          !event.target.closest('#full, #focus, #sound, #expand, #world-stage, #world-launch')) takeOver(event);
     }, true);
   }
   for (const type of ['pointerdown', 'wheel', 'keydown']) {

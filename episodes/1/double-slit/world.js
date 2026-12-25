@@ -1,17 +1,51 @@
+import {instrumentSound} from '../../../assets/labs/audio.js';
 import {startTour} from '../../../assets/labs/optics-tour.js';
-import {profile,makeSampler} from './model.js';
+import {profile,makeSampler,density} from './model.js';
 import {mountFallback} from './fallback.js';
 const $=id=>document.getElementById(id),clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let canvas=$('world'), renderer, playing=!reduced.matches, dirty=true, changeView=null, cameraName='bench';
 const state={quality:"high",pixelRatio:1,target:[0,.55,0],azimuth:-.66,elevation:.39,distance:14,time:0,hits:[],wavelength:540,separation:.30,mode:'both',wave:!reduced.matches};
 const modes={both:'두 틈 열기',which:'경로 정보 남기기',left:'왼쪽 틈만',right:'오른쪽 틈만'};
-const notes={both:'어느 틈을 지났는지 구별할 수 없어 두 경로의 확률진폭이 겹칩니다.',which:'두 경로에 완전히 구별되는 표지를 남깁니다. 경로 표지를 따로 읽지 않아도 검출판의 간섭 줄무늬가 사라집니다.',left:'오른쪽 틈을 닫았습니다. 한 틈이 만드는 넓은 회절 분포를 살펴보세요.',right:'왼쪽 틈을 닫았습니다. 대칭인 장치에서는 한 틈씩 열었을 때의 먼 거리 분포가 같습니다.'};
-let sample=makeSampler(state.wavelength,state.separation,state.mode),snapshot=null;
+const notes={both:'점이 몰리는 자리와 비어 있는 자리가 번갈아 나타납니다. 두 틈에서 온 파동이 서로 더해지거나 지워지는 자리입니다.',which:'장치에 어느 틈을 지났는지 구별할 수 있는 흔적이 남습니다. 사람이 기록을 읽지 않아도 줄무늬가 사라집니다.',left:'오른쪽 틈을 닫았습니다. 한 틈이 만드는 넓은 회절 분포를 살펴보세요.',right:'왼쪽 틈을 닫았습니다. 대칭인 장치에서는 한 틈씩 열었을 때의 먼 거리 분포가 같습니다.'};
+const ping=instrumentSound($('sound'));
+const controls=[
+  ['lengthM','틈에서 검출판까지','m',1,4,.1,1.5],
+  ['widthMM','틈 하나의 너비','mm',.04,.14,.01,.08],
+  ['offset','두 파동의 출발 위상 차이','°',0,360,15,0],
+  ['visibility','간섭 대비 (0이면 줄무늬 없음)','',0,1,.05,1],
+  ['rate','연속 검출 속도','개/초',5,250,5,55],
+  ['probe','검출판에서 살펴볼 위치','mm',-14.5,14.5,.1,0]
+];
+for(const [key,name,unit,min,max,step,value] of controls){
+  const label=document.createElement('label');
+  label.className='range';
+  label.innerHTML=name+' <output for="'+key+'"></output><input type="range" id="'+key+'">';
+  $('knobs').append(label);
+  const input=$(key);
+  Object.assign(input,{min,max,step,value});
+  state[key]=value;
+  input.oninput=()=>{
+    state[key]=+input.value;
+    if(key==='rate'||key==='probe'){dirty=chartDirty=true;updateStatus()}
+    else condition();
+  };
+}
+function defaults(){
+  for(const [key,,,,,,value] of controls)state[key]=value;
+  state.wavelength=540;state.separation=.30;state.mode='both';
+  $('wavelength').value=540;$('separation').value=.30;
+}
+$('restore').onclick=()=>{
+  defaults();playing=false;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode==='both'));
+  condition();view('bench');
+};
+let sample=makeSampler(state.wavelength,state.separation,state.mode,state),snapshot=null;
 function cameraPose(name){
   const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);
   const adaptive=(base,minAspect)=>base*Math.max(1,minAspect/aspect);
-  const presets={bench:[-.66,.39,adaptive(12,1.5),[0,.40,0]],source:[.86,.24,adaptive(3.3,1.1),[-4.24,.89,0]],slit:[-.99,.26,adaptive(3.25,1.1),[0,1,0]],screen:[-Math.PI/2,.025,3.35,[4,1,0]]};
+  const presets={bench:[-.66,.39,adaptive(13,1.55),[0,.40,0]],source:[.86,.24,adaptive(3.3,1.1),[-4.24,.89,0]],slit:[-.99,.26,adaptive(3.25,1.1),[0,1,0]],screen:[-Math.PI/2,.025,3.35,[4,1,0]]};
   return presets[name];
 }
 function view(name,instant=false){
@@ -46,17 +80,25 @@ function updateStatus(){
  $('count').textContent=state.hits.length.toLocaleString('ko-KR');
  $('run-state').textContent=playing?'광자 검출 중':'검출 정지';$('play').textContent=playing?'일시정지':'연속 검출 시작';
  $('mode-note').textContent=notes[state.mode];$('w-value').textContent=state.wavelength+' nm';$('d-value').textContent=state.separation.toFixed(2)+' mm';
- const spacing=(state.wavelength*1e-9*1.5/(state.separation*.001)*1000).toFixed(2);
- $('spacing').textContent=state.mode==='both'?'밝은 줄 사이의 예상 간격 ≈ '+spacing+' mm':'현재 조건에서는 이중슬릿 간섭 줄무늬가 나타나지 않습니다.';
+ const spacing=(state.wavelength*1e-9*state.lengthM/(state.separation*.001)*1000).toFixed(2);
+ $('spacing').textContent=state.mode==='both'&&state.visibility>0?'밝은 줄 사이의 예상 간격 ≈ '+spacing+' mm':'현재 조건에서는 이중슬릿 간섭 줄무늬가 나타나지 않습니다.';
  $('wave').checked=state.wave;
+ for(const [key,,unit] of controls){
+   $(key).value=state[key];$(key).previousElementSibling.value=state[key]+' '+unit;
+   $(key).disabled=['offset','visibility'].includes(key)&&state.mode!=='both';
+ }
+ const count=state.hits.reduce((sum,[u])=>sum+Number(Math.abs(15*u-state.probe)<=.5),0);
+ const relative=density(state.probe/15,state.wavelength,state.separation,state.mode,state);
+ $('probe-read').textContent='노란 선 좌우 0.5 mm 안에 점 '+count+'개 · 선 위의 이론 세기 '+(100*relative).toFixed(1)+'% (기준 최대 밝기 대비)';
 }
 function measure(n){
   const available=10000-state.hits.length;
   for(let i=0;i<Math.min(n,available);i++)state.hits.push(sample());
+  if(n>0 && available>0)ping((state.hits.at(-1)[0]+1)/2);
   if(state.hits.length===10000){playing=false;$('announce').textContent='10,000개 검출 완료. 기록을 지우면 다시 시작합니다.'}
   chartDirty=dirty=true;updateStatus()
 }
-function reset(message){state.hits=[];carry=0;sample=makeSampler(state.wavelength,state.separation,state.mode);chartDirty=dirty=true;$('announce').textContent=message;updateStatus()}
+function reset(message){state.hits=[];carry=0;sample=makeSampler(state.wavelength,state.separation,state.mode,state);chartDirty=dirty=true;$('announce').textContent=message;updateStatus()}
 function condition(){reset('새 조건으로 기록합니다.')}
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{if(state.mode===b.dataset.mode)return;state.mode=b.dataset.mode;for(const el of document.querySelectorAll('[data-mode]'))el.setAttribute('aria-pressed',String(el===b));condition()};
 for(const [id,key] of [['wavelength','wavelength'],['separation','separation']])$(id).oninput=()=>{state[key]=Number($(id).value);condition()};
@@ -71,7 +113,7 @@ $('wave').onchange=()=>{state.wave=$('wave').checked;dirty=true};
 $('play').onclick=()=>{if(!playing&&state.hits.length===10000)reset('새 기록을 시작합니다.');playing=!playing;carry=0;dirty=true;updateStatus()};
 $('single').onclick=()=>{playing=false;measure(1)};
 $('batch').onclick=()=>measure(500);$('clear').onclick=()=>{playing=false;reset('검출 기록을 지웠습니다.')};
-$('pin').onclick=()=>{snapshot={...state,hits:state.hits.slice()};$('reference').hidden=false;$('reference-label').textContent=modes[state.mode]+' · '+state.wavelength+' nm · '+state.separation.toFixed(2)+' mm · '+state.hits.length+'개';profile($('reference-chart'),snapshot.wavelength,snapshot.separation,snapshot.mode,snapshot.hits);$('pin').textContent='현재 분포로 바꾸기'};
+$('pin').onclick=()=>{snapshot={...state,hits:state.hits.slice()};$('reference').hidden=false;$('reference-label').textContent=modes[state.mode]+' · '+state.wavelength+' nm · '+state.separation.toFixed(2)+' mm · '+state.hits.length+'개 · '+state.lengthM+' m · 폭 '+state.widthMM+' mm'+(state.mode==='both'?' · '+state.offset+'° · 대비 '+state.visibility:'');profile($('reference-chart'),snapshot.wavelength,snapshot.separation,snapshot.mode,snapshot.hits,snapshot);$('pin').textContent='현재 분포로 바꾸기'};
 $('unpin').onclick=()=>{snapshot=null;$('reference').hidden=true;$('pin').textContent='현재 분포 보관';$('pin').focus()};
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>view(b.dataset.view);
 $('near').onclick=()=>zoom(.83);$('far').onclick=()=>zoom(1.2);
@@ -112,14 +154,14 @@ function loop(now){
   measure(Math.min(tourTarget-state.hits.length, Math.ceil(dt*320)));
   $('run-state').textContent='자동 시연 중';
  }
- if(playing && stageVisible){state.time+=dt;carry+=dt*55;const n=Math.floor(carry);carry-=n;if(n)measure(n);if(state.wave)dirty=true}
+ if(playing && stageVisible){state.time+=dt;carry+=dt*state.rate;const n=Math.floor(carry);carry-=n;if(n)measure(n);if(state.wave)dirty=true}
  if(dirty){
   const nativeRatio=window.devicePixelRatio||1;
   const ratio=state.quality==='high'?clamp(nativeRatio,2,3):Math.min(nativeRatio,1.25);
   const pixels=Math.max(1,canvas.clientWidth*canvas.clientHeight);
   state.pixelRatio=Math.min(ratio,Math.sqrt(12000000/pixels));
   renderer.draw(state);locateApparatus();dirty=false}
- if(chartDirty&&(now-lastChart>220||!playing)){profile($('profile'),state.wavelength,state.separation,state.mode,state.hits);chartDirty=false;lastChart=now}
+ if(chartDirty&&(now-lastChart>220||!playing)){profile($('profile'),state.wavelength,state.separation,state.mode,state.hits,state);chartDirty=false;lastChart=now}
  frame=requestAnimationFrame(loop);
 }
 document.addEventListener('visibilitychange',()=>{lastFrame=0;if(document.hidden)cancelAnimationFrame(frame);else{dirty=true;frame=requestAnimationFrame(loop)}});
@@ -136,7 +178,7 @@ startTour({
   ],
   show(step, animate) {
     playing = false;
-    state.mode = step.mode;
+    defaults();state.mode = step.mode;
     state.separation = step.separation;
     state.wavelength = 540;
     $('separation').value = step.separation;

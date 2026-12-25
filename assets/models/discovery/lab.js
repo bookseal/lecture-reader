@@ -242,11 +242,16 @@ function earth(){
 }
 function attention(){
  title('‘은행’이 어디를 향할까?','llm-attention','문맥을 고르고 단어 조각을 눌러 보세요. 앞말에 주는 몫을 바꾸면 각 조각이 보태는 값과 최종 좌표, 다음 표현 후보가 함께 바뀝니다.','어텐션 벡터 작업대','ATTENTION / 2 DIMENSIONS','단어 구분, 가중치, 두 축과 후보 점수는 계산을 눈으로 따라가기 위한 예시입니다. 실제 모델은 학습한 Q·K로 가중치를 정하고 여러 층을 거쳐 다음 토큰의 확률을 구합니다.');
- const cases=[['돈을','맡긴','은행'],['불에','볶은','은행']];
+ const cases=[['돈을','맡긴','은행'],['팬에','볶은','은행']];
  const values=[[[4,0],[3,1],[2,2]],[[0,4],[1,3],[2,2]]];
  let c=0,token=0;const xy=([x,y])=>[88+x*78,325-y*61];
- window.readLabWorld = () => ({context: c, token, share: Number($('share').value)/100});
- function paint(progress){const share=+$('share').value/100, weights=[share*.6,share*.4,1-share],parts=values[c].map((v,i)=>v.map(k=>k*weights[i]));let sum=[0,0],s=grid,colors=[teal,gold,'#cca9ef'];
+ let position=0, probs=[];
+ window.readLabWorld = () => ({context:c, token, position, probs});
+ function paint(progress){
+ const share=+$('share').value/100, split=+$('split').value/100, strength=+$('strength').value/100;
+ const weights=[share*split,share*(1-split),1-share];
+ const parts=values[c].map((v,i)=>v.map(k=>(i===2?k:2+(k-2)*strength)*weights[i]));
+ let sum=[0,0],s=grid,colors=[teal,gold,'#cca9ef'];
  for(let i=0;i<=4;i++){const [x,y]=xy([i,i]);s+=line(x,81,x,325,'#344b56',1)+line(88,y,400,y,'#344b56',1)+text(x,346,i,13)+text(67,y+4,i,13)}
  s+=text(400,374,'금융 단서 →',15)+text(82,50,'열매 단서 ↑',15);
  const contributing=weights.filter(weight=>weight>0).length;
@@ -261,27 +266,37 @@ function attention(){
    s+=line(...start,...head,colors[i],i===token?8:5)+`<g transform="translate(${head.join(' ')}) rotate(${angle})"><path d="M3 0l-15-8 3 8-3 8z" fill="${colors[i]}"/></g>`;
   }
  }
- const end=xy(sum);s+=`<circle cx="${end[0]}" cy="${end[1]}" r="10" opacity="${progress===1?1:0}" fill="none" stroke="white" stroke-width="2"/>`+text(480,75,'각 조각의 몫 × Value',18,'#e7f1ee','start');
+ const end=xy(sum);s+=`<circle cx="${end[0]}" cy="${end[1]}" r="10" opacity="${progress===1?1:0}" fill="none" stroke="white" stroke-width="2"/>`+text(480,75,'각 말의 몫 × 단서',18,'#e7f1ee','start');
  parts.forEach((p,i)=>{s+=text(480,125+i*62,cases[c][i]+'  '+Math.round(weights[i]*100)+'%',18,colors[i],'start')+text(480,147+i*62,'('+p.map(n=>n.toFixed(2)).join(', ')+')',14,'#b7c5c7','start')});s+=text(480,340,'합  ('+sum.map(v=>v.toFixed(2)).join(', ')+')',22,'white','start');
- const detail=`${cases[c][token]}의 Value (${values[c][token].join(', ')}) × ${Math.round(weights[token]*100)}% = (${parts[token].map(v=>v.toFixed(2)).join(', ')}). 세 기여분의 합이 흰 원의 좌표입니다.`;
-  const scores=[sum[0],sum[1],(sum[0]+sum[1])/2-.6],exps=scores.map(x=>Math.exp(x)),z=exps.reduce((a,b)=>a+b);
- if(progress===1){ $('history').innerHTML=['창구','껍질','근처'].map((v,i)=>`<div class="entry"><small>후보 · ${v}</small><strong>${(exps[i]/z*100).toFixed(1)}%</strong></div>`).join('')+'<p>창구 점수는 금융 좌표, 껍질 점수는 열매 좌표, 근처 점수는 두 좌표의 평균에서 0.6을 뺀 값입니다. 소프트맥스로 세 점수를 확률로 바꿉니다.</p>';}
+ const detail=`‘${cases[c][token]}’의 단서 (${values[c][token].map(k=>(token===2?k:2+(k-2)*strength).toFixed(2)).join(', ')}) × ${Math.round(weights[token]*100)}% = (${parts[token].map(v=>v.toFixed(2)).join(', ')}). 세 기여분의 합이 흰 원의 좌표입니다.`;
+ position=(sum[1]-sum[0])*.48;
+ const bias=+$('bias').value/10, temp=+$('heat').value/10;
+ const scores=[sum[0],sum[1],(sum[0]+sum[1])/2+bias],exps=scores.map(x=>Math.exp(x/temp)),z=exps.reduce((a,b)=>a+b);
+ probs=exps.map(v=>v/z);
+
+ if(progress===1){ $('history').innerHTML=['창구','껍질','근처'].map((v,i)=>`<div class="entry"><small>후보 · ${v}</small><strong>${(exps[i]/z*100).toFixed(1)}%</strong></div>`).join('')+'<p>창구 점수는 금융 좌표, 껍질 점수는 열매 좌표, 근처 점수는 두 좌표의 평균에 보정값을 더한 값입니다. 이 점수를 온도로 나눈 뒤 확률로 바꿉니다. 온도가 높을수록 세 후보의 확률이 비슷해져요.</p>';}
  scene(s,detail);if(progress===1)note(detail);
  }
  const animation=playback(paint,4000);
- function draw(animate=false){const share=+$('share').value/100;if(animate===true){note('세 조각의 기여분을 첫 조각부터 차례로 더합니다.');$('history').textContent='세 조각을 모두 더하면 후보 확률이 표시됩니다.';animation.start()}else animation.finish();$('shareOut').textContent=Math.round(share*100)+'%';$('tokens').innerHTML=cases[c].map((t,i)=>button('t'+i,t,token===i)).join('');cases[c].forEach((_,i)=>click('t'+i,()=>{token=i;draw();$('t'+i).focus()}));
+ function draw(animate=false){
+ for(const k of ['split','strength','heat','bias']){
+   $(k+'Out').textContent=['heat','bias'].includes(k)?(+$(k).value/10).toFixed(1):$(k).value+'%';
+ }
+ const share=+$('share').value/100;if(animate===true){note('세 조각의 기여분을 첫 조각부터 차례로 더합니다.');$('history').textContent='세 조각을 모두 더하면 후보 확률이 표시됩니다.';animation.start()}else animation.finish();$('shareOut').textContent=Math.round(share*100)+'%';$('tokens').innerHTML=cases[c].map((t,i)=>button('t'+i,t,token===i)).join('');cases[c].forEach((_,i)=>click('t'+i,()=>{token=i;draw();$('t'+i).focus()}));
 
  }
  $('recordTitle').textContent='다음 표현 후보 · 예시 확률';
- $('controls').innerHTML='<div class="group"><label for="context">문맥</label><select id="context"><option>돈을 맡긴 은행</option><option>불에 볶은 은행</option></select></div><div class="group"><span class="label">Value를 살펴볼 조각</span><div class="buttons" id="tokens"></div></div>'+slider('share','앞의 두 조각에 주는 몫',0,100,80)+'<button class="primary" id="vectorReplay">벡터 덧셈 다시 보기</button><p>은행이 앞말을 참고하는 몫을 6 대 4로 나눕니다. 남은 몫은 은행 자신의 값을 가져옵니다.</p>';
+ $('controls').innerHTML='<div class="group"><label for="context">문맥</label><select id="context"><option>돈을 맡긴 은행</option><option>팬에 볶은 은행</option></select></div><div class="group"><span class="label">단서를 살펴볼 말</span><div class="buttons" id="tokens"></div></div>'+slider('share','앞의 두 조각에 주는 몫',0,100,80)+slider('split','앞말 몫 중 첫 말이 받는 비율',0,100,60)+slider('strength','앞말 단서의 선명도',0,100,100)+slider('bias','‘근처’ 점수 보정',-20,20,-6)+slider('heat','뽑기 온도',2,20,10)+'<button class="primary" id="vectorReplay">벡터 덧셈 다시 보기</button><p>두 말의 단서를 흐리게 해 보세요. 선명도가 0이면 둘 다 은행과 같은 (2, 2)가 됩니다. 온도만 바꾸면 흰 원도 움직일까요?</p>';
+ for(const k of ['split','strength','heat','bias'])$(k).oninput=draw;
  $('context').onchange=()=>{c=$('context').selectedIndex;draw(true)};$('share').oninput=draw;click('vectorReplay',()=>draw(true));draw();
  function condition(context,share){
+  $('split').value=60;$('strength').value=100;$('bias').value=-6;$('heat').value=10;
   c=context;token=share?0:2;$('context').selectedIndex=c;$('share').value=share;draw(true);
  }
  guide([
   ['은행만 보기','앞말에 주는 몫을 0%로 두었습니다. 은행 자체의 값 (2, 2)만 남아 금융과 열매 좌표가 같습니다.',()=>condition(0,0)],
   ['돈을 맡긴 은행','앞말의 몫을 80%로 올립니다. “돈을”과 “맡긴”이 금융 쪽으로 더해져 흰 원이 오른쪽 아래로 옮겨 갑니다.',()=>condition(0,80)],
-  ['불에 볶은 은행','80%를 유지하고 앞말만 바꿉니다. “불에”와 “볶은”이 열매 쪽으로 더해져 최종 좌표가 왼쪽 위로 옮겨 갑니다.',()=>condition(1,80)],
+  ['팬에 볶은 은행','80%를 유지하고 앞말만 바꿉니다. “팬에”와 “볶은”이 열매 쪽으로 더해져 최종 좌표가 왼쪽 위로 옮겨 갑니다.',()=>condition(1,80)],
   ['앞말의 몫 줄이기','같은 문장에서 앞말의 몫을 20%로 낮춥니다. 은행 자체의 몫이 커지면서 흰 원이 (2, 2)에 가까워집니다.',()=>condition(1,20)]
  ],animation);
 }

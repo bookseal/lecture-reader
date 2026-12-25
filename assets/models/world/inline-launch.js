@@ -67,7 +67,7 @@ function open(element,trigger,key,note,models) {
     if(!reduced.matches)start();else refresh();
   }
   frame.labHost={
-    key,element,notes:note,
+    key,element,stop,notes:note,
     build:models.buildQuantum||models.buildInlineTopic,read:models.readQuantum||models.readInlineTopic,
     playing:()=>automatic||element.querySelector('.play')?.textContent==='멈춤',
     close:()=>dialog.close(),hideControls

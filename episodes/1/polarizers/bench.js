@@ -1,6 +1,6 @@
 import {startTour} from '../../../assets/labs/optics-tour.js';
 const byId = id => document.getElementById(id);
-const positions = ['판 두 장만', '첫 판 앞에', '두 판 사이에', '마지막 판 뒤에'];
+const positions = ['판 두 장만', '첫 판 앞에', '두 판 사이에', '분석판 뒤에'];
 const locations = [null, 0, 1, 2];
 let arrangement = 0;
 let reference = null;
@@ -52,16 +52,44 @@ function showProjection(filters) {
   draw();
 }
 
+const extra=['last-axis','source-kind','axis','shots'];
+function restoreSource(){
+  extra.forEach((key,i)=>byId(key).value=[90,'여러 방향이 섞인 빛',0,100][i]);
+}
 function render() {
+  const last=+byId('last-axis').value, axis=+byId('axis').value;
+  const polarized=byId('source-kind').selectedIndex===1;
+  const n=+byId('shots').value;
+  byId('axis').disabled=!polarized;
+  byId('last-val').value=last+'°';
+  byId('axis-val').value=polarized?axis+'°':'한 방향을 고르면 조절할 수 있어요';
+  byId('n-val').value=n+'개';
+  byId('observed').textContent='';
+  byId('photons').hidden=true;
+
   const angle = Number(byId('angle').value);
-  const filters = [{name:'세로판',angle:0},{name:'가로판',angle:90}];
+  const filters = [{name:'세로판',angle:0},{name:'분석판',angle:last}];
   if (arrangement) filters.splice(locations[arrangement], 0, {name:'조절판',angle,adjustable:true});
   const readings = [1];
   for (let i=0; i<filters.length; i++) {
-    const gain = i === 0 ? .5 : Math.cos((filters[i].angle-filters[i-1].angle)*Math.PI/180)**2;
+    const gain = i === 0 && !polarized ? .5 : Math.cos((filters[i].angle-(i?filters[i-1].angle:axis))*Math.PI/180)**2;
     readings.push(gain < 1e-12 ? 0 : readings[i]*gain);
   }
   const final = readings.at(-1);
+  byId('fire').onclick=()=>{
+    const canvas=byId('photons'),ctx=canvas.getContext('2d');
+    canvas.hidden=false;
+    ctx.clearRect(0,0,600,150);
+    const cols=Math.ceil(Math.sqrt(n*4)), rows=Math.ceil(n/cols);
+    let count=0;
+    for(let i=0;i<n;i++){
+      const hit=Math.random()<final;
+      if(hit)count++;
+      ctx.fillStyle=hit?'#ffcf73':'#435466';
+      ctx.fillRect(i%cols*600/cols,Math.floor(i/cols)*150/rows,600/cols-2,150/rows-2);
+    }
+    byId('observed').textContent='금색 점 '+count+'개 통과 ('+percent(count/n)+'). 이론값은 '+percent(final)+'입니다. 같은 조건으로 한 번 더 쏴 보세요.';
+  };
   window.readLabWorld = () => ({filters, readings, boundary: Number(byId('boundary').value), playing: tourActive ? tourMotion : !paused});
   showProjection(filters);
   const centers = filters.length === 2 ? [347,637] : [260,478,696];
@@ -89,14 +117,14 @@ function render() {
     byId('comparison').textContent = `보관한 배치 · ${reference.label} · ${percent(reference.strength)}　현재와의 차이 · ${difference > 0 ? '+' : ''}${difference}%p`;
   }
   byId('hold').onclick = () => {
-    reference = {label: positions[arrangement] + (arrangement ? ' ' + angle + '°' : ''), strength: final};
+    reference = {label: (polarized?axis+'° 편광':'혼합광')+' · 분석판 '+last+'° · '+positions[arrangement] + (arrangement ? ' ' + angle + '°' : ''), strength: final};
     render();
   };
   byId('angleOut').value = angle+'°';
-  const reason = !arrangement ? '세로판을 지난 빛은 가로판에서 모두 막힙니다. 45°로 놓인 조절판을 두 판 사이에 넣어 보세요.' :
-    arrangement !== 2 ? '세로판과 가로판이 여전히 이웃합니다. 서로 직각인 두 판에서 세기가 0이 되면 그 뒤의 판을 지나도 그대로입니다.' :
-    final === 0 ? '이웃한 두 판 중 한 쌍이 직각이어서 빛이 끝까지 가지 못합니다. 가운데 판의 각도를 바꿔 보세요.' :
-    `세로판 뒤에 50%, 조절판 뒤에 ${percent(readings[2])}, 가로판 뒤에 ${percent(final)}가 남습니다. 가로판에 들어서는 빛의 편광 방향은 바로 앞 조절판의 ${angle}°입니다.`;
+  const reason = filters.map((f,i)=>f.name+' 뒤 '+percent(readings[i+1])).join(' → ')+'. '+
+    (!arrangement&&last===90&&!polarized?'두 판 사이에 조절판을 끼우고 45°로 돌려 보세요. 빛이 얼마나 살아날까요?':
+    final===0?'흰 선과 빛의 진동 방향이 직각인 곳에서 모두 막혔어요. 그 뒤에 판을 더 끼워도 빛이 나오지 않습니다.':
+    '각 판은 자기 흰 선과 나란한 성분만 통과시킵니다. 막대가 가장 많이 줄어드는 곳은 어디인가요?');
   byId('finding').textContent = reason;
   byId('desc').textContent = filters.map(f=>f.name+' '+f.angle+'도').join(', ')+' 순서. '+reason;
   [...byId('positions').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===arrangement)));
@@ -113,8 +141,9 @@ positions.forEach((label,i)=>{
   b.onclick=()=>{arrangement=i;render();};
   byId('positions').append(b);
 });
-byId('angle').oninput=render;
-byId('reset').onclick=()=>{arrangement=0;reference=null;byId('angle').value=45;render();};
+for(const key of extra)byId(key).oninput=render;
+byId('angle').oninput=()=>{if(!arrangement)arrangement=2;render()};
+byId('reset').onclick=()=>{restoreSource();arrangement=0;reference=null;byId('angle').value=45;render();};
 byId('pause').onclick=()=>{paused=!paused;updateMotion();};
 document.addEventListener('visibilitychange', updateMotion);
 render();
@@ -130,7 +159,7 @@ startTour({
     {position:2, angle:45, caption:'가운데 판만 45°로 돌렸습니다. 양옆 판과의 각도 차이가 각각 45°가 되어 검출기에 다시 빛이 닿습니다.'},
   ],
   show(step) {
-    arrangement = step.position;
+    restoreSource();arrangement = step.position;
     byId('angle').value = step.angle;
     render();
   },

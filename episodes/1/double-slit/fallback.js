@@ -52,7 +52,7 @@ export function mountFallback(canvas) {
     for(let x=-4.54;x<-3.88;x+=.14) box(x,1.35,0,.045,.06,.68,steel);
     for(const [x,r,c] of [[-3.69,.28,'#546876'],[-3.62,.24,'#1a2b39'],[-3.58,.17,light(.9)]]) disk(x,r,c);
     const gap = Math.max(.13,Math.min(.47,state.separation*.7));
-    const slit = .052;
+    const slit = .035*state.widthMM/.08;
     for(const [lo,hi] of [[-.76,-gap-slit],[-gap+slit,gap-slit],[gap+slit,.76]])
       box(0,1,(hi+lo)/2,.075,1.35,hi-lo,steel);
     for(const [z,blocked] of [[-gap,mode==='right'],[gap,mode==='left']]) {
@@ -63,6 +63,8 @@ export function mountFallback(canvas) {
     shape([[4,-.04,-1.42],[4,2.04,-1.42],[4,2.04,1.42],[4,-.04,1.42]],'#102533','#8aa4ad',1.4);
     // Batch all sensor pixels on the same plane to keep high-count draws cheap.
     queue.push({depth:panelDepth-.002,paint() {
+      const [x,y]=project([4,1-.95,state.probe/15*1.34]),[a,b]=project([4,1+.95,state.probe/15*1.34]);
+      ctx.strokeStyle='#ffbe63';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.stroke();
       ctx.fillStyle=light(.84);
       for(const [u,v] of hits) {
         const [x,y,d]=project([4,1+v*.95,u*1.34]);
@@ -70,12 +72,13 @@ export function mountFallback(canvas) {
       }
     }});
     if(state.wave && !(target[0]>3 && Math.abs(sa)>.95 && distance<6)) {
-      const step=.42, phase=((time*.62)%step+step)%step;
+      const step=.42*state.wavelength/540, phase=((time*.62)%step+step)%step;
       for(let x=-3.48+phase;x<-.08;x+=step)
         shape([[x,1,-.59],[x,1,.59]],null,light(.38),1.35);
       for(const z of [-gap,gap]) {
         if ((mode==='right' && z<0)||(mode==='left' && z>0)) continue;
-        for(let r=.06+phase;r<4;r+=step) {
+        const shift=mode==='both'&&z<0?step*state.offset/360:0;
+        for(let r=.06+(phase-shift+step)%step;r<4;r+=step) {
           const angle=Math.min(1.32,Math.asin(Math.min(1,1.25/r)));
           shape(Array.from({length:23},(_,i)=>{
             const t=angle*(i/11-1);

@@ -1,3 +1,5 @@
+import {installBench} from '../../../assets/models/world/instruments.js';
+import {density} from './model.js';
 import * as THREE from 'three';
 
 export function mountStage(canvas) {
@@ -58,11 +60,12 @@ export function mountStage(canvas) {
   }
   box(0,-.66,0,11.95,.44,4.3,graphite);
   box(0,-.41,0,12,.08,4.34,metal(0x708184,.48,.46));
+  const scope=installBench({InstancedMesh:THREE.InstancedMesh,CanvasTexture:THREE.CanvasTexture,SRGBColorSpace:THREE.SRGBColorSpace,CatmullRomCurve3:THREE.CatmullRomCurve3,Vector3:THREE.Vector3,Mesh:THREE.Mesh,TubeGeometry:THREE.TubeGeometry,PlaneGeometry:THREE.PlaneGeometry,MeshBasicMaterial:THREE.MeshBasicMaterial},scene,{box,cylinder:barrel,material:(color,options)=>new THREE.MeshStandardMaterial({color,...options})},true);
   const holes = new THREE.InstancedMesh(new THREE.CircleGeometry(.036,10),darkHole,39*13);
   const marker=new THREE.Object3D();
   marker.rotation.x=-Math.PI/2;
   for(let i=0;i<39;i++) for(let j=0;j<13;j++){
-    marker.position.set((i-19)*.298,-.368,(j-6)*.307);
+    marker.position.set((i-19)*.298,-.361,(j-6)*.307);
     marker.updateMatrix();
     holes.setMatrixAt(i*13+j,marker.matrix);
   }
@@ -73,7 +76,7 @@ export function mountStage(canvas) {
   }
   const scaleMarks=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),silver,91);
   for(let i=0;i<91;i++){
-    marker.rotation.set(0,0,0);marker.position.set((i-45)*.12,-.364,1.91);
+    marker.rotation.set(0,0,0);marker.position.set((i-45)*.12,-.361,1.91);
     marker.scale.set(.013,.012,i%5===0?.21:.085);
     marker.updateMatrix();scaleMarks.setMatrixAt(i,marker.matrix);
   }
@@ -121,11 +124,29 @@ export function mountStage(canvas) {
   const panel=mesh(new THREE.PlaneGeometry(screenW,screenH),
     new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,toneMapped:false}),4,opticalY,0);
   panel.rotation.y=-Math.PI/2;
+  // Thin illuminated detector cursor. A soft flash marks the most recent event.
+  const cursor=box(3.986,1,0,.005,screenH,.008,new THREE.MeshBasicMaterial({color:0xffbc57}));
+  const flash=mesh(new THREE.PlaneGeometry(.24,.24),new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'varying vec2 v;void main(){float d=length(v-.5);gl_FragColor=vec4(.57,.98,1.,exp(-d*11.)+.27*exp(-abs(d-.29)*55.));}'
+  }),3.978,1,0);
+  flash.rotation.y=-Math.PI/2;
+  flash.castShadow=cursor.castShadow=false;
+  // Volumetric glow centred on the source; the wave diagram is schematic.
+  const halo=new THREE.Mesh(new THREE.PlaneGeometry(1.45,1.45),new THREE.ShaderMaterial({
+    transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,
+    uniforms:{tint:{value:glow.color}},
+    vertexShader:'varying vec2 v;void main(){v=uv;vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.);c.xy+=position.xy;gl_Position=projectionMatrix*c;}',
+    fragmentShader:'varying vec2 v;uniform vec3 tint;void main(){float r=length(v-.5);gl_FragColor=vec4(tint,exp(-8.*r)*(1.-smoothstep(.35,.5,r)));}'
+  }));
+  halo.position.set(-3.52,1,0);
+  scene.add(halo);
   const field=new THREE.ShaderMaterial({
     transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
-    uniforms:{t:{value:0},gap:{value:.22},lambda:{value:.32},tint:{value:new THREE.Color()},gates:{value:new THREE.Vector2(1,1)},interferenceMix:{value:1}},
+    uniforms:{t:{value:0},gap:{value:.22},lambda:{value:.32},tint:{value:new THREE.Color()},gates:{value:new THREE.Vector2(1,1)},offset:{value:0},interferenceMix:{value:1}},
     vertexShader:'varying vec3 p; void main(){ vec4 wp=modelMatrix*vec4(position,1.);p=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}',
-    fragmentShader:`varying vec3 p; uniform float t,gap,lambda,interferenceMix;uniform vec3 tint;uniform vec2 gates;
+    fragmentShader:`varying vec3 p; uniform float t,gap,lambda,interferenceMix,offset;uniform vec3 tint;uniform vec2 gates;
     void main(){
       float x=p.x,z=p.z;
       float k=6.283185/lambda;
@@ -136,9 +157,9 @@ export function mountStage(canvas) {
       } else {
         vec2 d=vec2(length(vec2(x,z+gap)),length(vec2(x,z-gap)));
         vec2 a=exp(-pow(abs(vec2(z+gap,z-gap))/(.09+.48*x),vec2(2.)))*gates;
-        vec2 phase=k*d-t;
+        vec2 phase=k*d-t+vec2(offset,0.);
         vec2 crest=pow(.5+.5*cos(phase),vec2(9.));
-        float fringe=.5+.5*cos(k*(d.x-d.y));
+        float fringe=.5+.5*cos(k*(d.x-d.y)+offset);
         v=1.65*dot(a,crest+.10)*mix(1.,.20+.80*fringe,interferenceMix*gates.x*gates.y)/sqrt(1.+x);
       }
       gl_FragColor=vec4(tint,min(.94,v)*(1.-smoothstep(1.42,1.58,abs(z))));
@@ -157,11 +178,13 @@ export function mountStage(canvas) {
       camera.position.set(tx+r*Math.sin(state.azimuth)*ce,ty+r*Math.sin(state.elevation),tz+r*Math.cos(state.azimuth)*ce);
       camera.lookAt(tx,ty,tz);
       const gap=THREE.MathUtils.clamp(.13+.24*state.separation,.15,.55);
-      const halfSlot=.035;
+      const halfSlot=.035*state.widthMM/.08;
+      const spectrum=Array.from({length:81},(_,i)=>density(i/40-1,state.wavelength,state.separation,state.mode,state));
+      scope(state.wavelength+' nm',spectrum,Math.round((1+state.probe/15)*40));
       const boundaries=[[-.815,-gap-halfSlot],[-gap+halfSlot,gap-halfSlot],[gap+halfSlot,.815]];
       boundaries.forEach(([a,b],i)=>{leaves[i].position.z=(a+b)/2;leaves[i].scale.z=b-a;});
-      shutters.forEach((obj,i)=>{obj.position.z=(i?1:-1)*gap; obj.visible=state.mode===(i?'left':'right');});
-      slitLight.forEach((obj,i)=>{obj.position.z=(i?1:-1)*gap;obj.visible=!shutters[i].visible;});
+      shutters.forEach((obj,i)=>{obj.scale.z=halfSlot/.035;obj.position.z=(i?1:-1)*gap; obj.visible=state.mode===(i?'left':'right');});
+      slitLight.forEach((obj,i)=>{obj.scale.z=halfSlot/.035;obj.position.z=(i?1:-1)*gap;obj.visible=!shutters[i].visible;});
       const hue=THREE.MathUtils.clamp((650-state.wavelength)/250*265,0,268);
       const color='hsl('+hue+', 96%, 65%)';
       glow.color.setStyle(color);
@@ -169,11 +192,18 @@ export function mountStage(canvas) {
       field.uniforms.lambda.value=.34*state.wavelength/550;
       field.uniforms.gap.value=gap;
       field.uniforms.t.value=state.time*3;
-      field.uniforms.interferenceMix.value=state.mode==='which'?0:1;
+      field.uniforms.interferenceMix.value=state.mode==='both'?state.visibility:0;
+      field.uniforms.offset.value=state.mode==='both'?state.offset*Math.PI/180:0;
       field.uniforms.gates.value.set(state.mode==='right'?0:1,state.mode==='left'?0:1);
       waves.visible=state.wave && !(state.target[0]>3 && Math.abs(Math.sin(state.azimuth))>.95 && state.distance<6);
       readers.flat().forEach(obj=>obj.visible=state.mode==='which');
       const hits=state.hits;
+      cursor.position.z=state.probe/15*screenW*.497;
+      flash.visible=hits.length>0;
+      if(flash.visible){
+        const [u,v]=hits.at(-1);
+        flash.position.set(3.978,1+.495*screenH*v,.497*screenW*u);
+      }
       if(lastCount!==hits.length||lastFirst!==hits[0]||lastColor!==color){
         let start=lastCount;
         if(start<0||start>hits.length||lastFirst!==hits[0]||lastColor!==color){
