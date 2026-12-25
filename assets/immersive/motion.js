@@ -19,7 +19,7 @@ export function launch(k, v, t) {
     Y = (s) => h - drop * s * s;
   const x = X(u),
     y = Y(u);
-  for (const bx of [-4.39, end]) {
+  for (const bx of [-4.39, end + 0.67]) {
     box(iron, bx, base + 0.14, 0, 1.28, 0.25, 1.54);
     box(silver, bx, base + 0.31, 0, 1.02, 0.1, 1.22);
     for (const z of [-0.38, 0.38]) {
@@ -60,9 +60,11 @@ export function launch(k, v, t) {
   ring(mint, -3.7, h, 0, 0.39, true, 0, pi / 2);
   glow(mint, -3.59, h, 0, 1.6, 0.52);
   // Ruler on the far post and separate no-force reference gate.
-  box(carbon, end + 0.33, -0.17, 0, 0.25, 3.48, 0.36);
+  box(carbon, end + 0.67, -0.17, 0, 0.25, 3.48, 0.36);
   for (let j = 0; j <= 20; j++)
-    box(j % 5 ? silver : orange, end + 0.31, h - j * 0.14, 0.19, j % 5 ? 0.11 : 0.23, 0.019, 0.032, true);
+    box(j % 5 ? silver : orange, end + 0.65, h - j * 0.14, 0.19, j % 5 ? 0.11 : 0.23, 0.019, 0.032, true);
+  rod(silver, end, h + 0.51, 0, end + 0.67, h + 0.51, 0, 0.06);
+  rod(silver, end + 0.67, h, 0, end + 0.67, h + 0.51, 0, 0.06);
   for (const r of [0.51, 0.58]) ring(r > 0.55 ? silver : mint, end, h, 0, r, r < 0.55, 0, pi / 2 - 0.25);
   for (let j = 0; j < 4; j++)
     ring(j % 2 ? orange : iron, end, base + 0.415, 0, 0.22 + j * 0.12, j % 2 === 1, pi / 2);
@@ -91,7 +93,7 @@ export function launch(k, v, t) {
     const bottom = y - 0.27 - height;
     rod(orange, x, y - 0.32, 0, x, bottom + 0.22, 0, 0.034, true);
     rod(orange, x, bottom + 0.22, 0, x, bottom, 0, 0.13, true, true);
-    text('아래로 당기는 힘', x - 1.42, bottom + 0.18, 0.13, 0.43, orange);
+    text('아래로 당기는 힘', x < -2.8 ? x + 1.42 : x - 1.42, bottom + 0.18, 0.13, 0.43, orange);
   }
   const tint = phase === 2 ? orange : mint;
   ball(tint, x, y, 0, 0.23);

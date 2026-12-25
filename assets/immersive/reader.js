@@ -1,3 +1,4 @@
+import { attach, burst, target } from './activity.js';
 import { createStudio } from './studio.js';
 import { room, accents } from './rooms.js';
 import { launch, waves, spin, detector } from './motion.js';
@@ -9,20 +10,6 @@ const selector =
 const sources = [...document.querySelectorAll(selector)];
 const active = new Set(),
   entries = new WeakMap();
-const opening = {
-  2: '‘은행’ 앞에 ‘돈을 맡긴’을 붙여 보세요. 두 가지 뜻 중 어느 쪽이 더 자연스러워졌나요?',
-  3: '같은 사람을 ‘연구자’라고 소개할 때와 ‘이야기꾼’이라고 소개할 때, 어떤 이야기가 기대되나요?',
-  4: '조건이 비슷한 두 회사가 있어요. 어느 쪽 이야기를 듣고 제품을 한 번 써 보고 싶어지나요?',
-  5: '처음 보여 준 그림과 나중에 환자가 댄 이유를 따로 기억해 보세요. 둘이 꼭 맞아떨어질까요?',
-  6: '달력에 약속을 적을 때 이미 당연하다고 여기는 게 있어요. 다음 주에도 서로 만날 수 있다는 거예요.',
-  7: '소설가가 되고 싶다는 마음에서 출발해 볼까요? 오늘 책상에 앉아 할 수 있는 일 하나를 떠올려 보세요.',
-  8: '일을 마친 사람에게 돈을 건넸어요. 일한 시간과 그 사람이 만든 결과 중 무엇에 값을 매긴 걸까요?',
-  9: '책에 적힌 말과 진행자의 생각을 구분해 볼까요? 방금 들은 말이 누구의 말인지부터 짚어 보세요.',
-  10: '집을 지은 뒤 수도관만 바꿨다면 어떨까요? 수도관에 찍힌 연도로는 집의 나이를 알기 어렵겠죠.',
-  11: '두 사람이 동시에 뛰어내려도 물에 닿는 자리는 둘이에요. 한 사람씩 눈으로 따라가 보세요.',
-  12: '‘Dobby is’에서 잠깐 멈춰 보세요. 다음에 올 말이 여러 개라면 모델은 그중 하나를 어떻게 고를까요?',
-  14: '글을 숫자로 바꾸고, 그 숫자를 처리할 모델을 만들어요. 이제 학습으로 조정한 숫자들을 넣으면 어떤 글이 이어질까요?',
-};
 let engine,
   frame,
   failed = false,
@@ -54,7 +41,7 @@ function paint(now) {
   let again = false;
   for (const v of active) {
     if (v.flat || v.el.hasAttribute('hidden')) continue;
-    const running = v.clip ? !v.el.paused : v.smil && !v.el.animationsPaused();
+    const running = v.anim || (!v.trial && (v.clip ? !v.el.paused : v.smil && !v.el.animationsPaused()));
     if (running) again = true;
     if (!v.dirty && !running) continue;
     if (now - v.last < 50) {
@@ -66,6 +53,13 @@ function paint(now) {
       if (!engine) {
         engine = createStudio();
         engine.canvas.addEventListener('webglcontextlost', fallback);
+      }
+      if (v.anim) {
+        const a = v.anim;
+        a.start ??= now;
+        const t = Math.min(1, (now - a.start) / a.ms);
+        a.tick(t);
+        if (t >= 1) v.anim = null;
       }
       const { el, canvas } = v;
       const ratio = Math.min(devicePixelRatio, 1.8, 1400 / Math.max(1, canvas.clientWidth));
@@ -79,7 +73,8 @@ function paint(now) {
       const t = v.clip ? el.currentTime / (el.duration || 9) : Number(el.dataset.time) || 0;
       v.ctx ??= canvas.getContext('2d', { alpha: false });
       let caption = el.getAttribute('aria-label');
-      if (v.launch) {
+      if (v.trial) caption = v.trial.task.question + ' ' + v.trial.task.choices[v.trial.i].label;
+      else if (v.launch) {
         const current =
           v.gravity === 0 && t >= 2 / 3
             ? '두 공에 아래로 작용하는 힘이 없어서 같은 자리에 도착해요.'
@@ -92,14 +87,24 @@ function paint(now) {
         v.previous = caption;
         canvas.setAttribute('aria-label', caption + ' 드래그 또는 방향키로 회전할 수 있어요.');
       }
-      engine.render(v.ctx, v, (k) => {
-        room(k, v);
-        if (v.launch) launch(k, v, t);
-        else if (v.wave) waves(k, t);
-        else if (v.detector) detector(k, v, t);
-        else if (v.spin) spin(k, v);
-        else project(k, v);
-      });
+      function render(draw) {
+        engine.render(v.ctx, v, (k) => {
+          room(k, v);
+          draw(k);
+        });
+      }
+      render(v.draw);
+      if (v.saved) {
+        v.ctx.save();
+        try {
+          v.ctx.beginPath();
+          v.ctx.rect(0, 0, (w * v.divider) / 100, h);
+          v.ctx.clip();
+          render(v.saved);
+        } finally {
+          v.ctx.restore();
+        }
+      }
       v.dirty = false;
       v.host.dataset.ready = 'true';
       if (v.clip) v.seek.value = t * 100;
@@ -145,15 +150,6 @@ function mount(v) {
   }
   const host = (v.host = document.createElement('div'));
   host.className = 'rw';
-  const caption = v.launch
-    ? '3단계에서 힘을 바꿔 보세요. 두 공은 오른쪽으로 나란히 가는데, 왜 주황색 공만 아래로 떨어질까요?'
-    : v.detector
-      ? '왼쪽 점은 공 한 개를 여러 번 찍은 사진이에요. 오른쪽 점 하나는 전자 한 개가 도착한 자리예요.'
-      : v.wave
-        ? '두 물결의 높이를 같은 자리에서 더해 보세요. 한쪽이 올라가고 다른 쪽이 똑같이 내려가면 합은 0이에요.'
-        : el === sources[0]
-          ? opening[episode]
-          : null;
   host.innerHTML =
     '<div class="rw-view"><canvas tabindex="0" role="img"></canvas><div class="rw-badge"></div></div><div class="rw-bar"><button type="button" data-mode>도해 보기</button><button type="button" data-home>시점 복원</button><button type="button" aria-label="축소" data-out>−</button><button type="button" aria-label="확대" data-in>＋</button><button type="button" data-wide>크게 보기</button></div>';
   const canvas = (v.canvas = host.querySelector('canvas'));
@@ -239,6 +235,12 @@ function mount(v) {
   };
   mode.onclick = () => {
     close();
+    // Switching projection is reversible. A subsequent change of the original
+    // lesson controls supersedes the active trial instead.
+    if (v.anim) {
+      v.anim.tick(1);
+      v.anim = null;
+    }
     v.flat = !v.flat;
     if (v.launch && v.flat) figure.querySelector('.motion-note').textContent = el.getAttribute('aria-label');
     host.classList.toggle('rw-flat', v.flat);
@@ -283,28 +285,12 @@ function mount(v) {
       rotate(...keys[e.key]);
     }
   };
-  if (caption) {
-    const note = document.createElement('p');
-    note.textContent = caption;
-    note.className = 'rw-note';
-    host.append(note);
-  }
   if (v.launch) {
     v.gravity = 1.85;
     const field = document.createElement('label');
     field.innerHTML =
       '아래로 당기는 힘 <input type="range" min="0" max="100" value="80" step="5"><output>80%</output>';
-    const range = field.querySelector('input');
-    range.oninput = () => {
-      v.gravity = (+range.value * 1.85) / 80;
-      field.querySelector('output').value = range.value + '%';
-      host.querySelector('.rw-note').textContent = +range.value
-        ? '3단계에서 주황색 공에만 아래로 힘을 줘요. 오른쪽으로 나란히 가면서 높이 차이가 점점 커져요.'
-        : '3단계에서 아래로 당기는 힘이 0이면 두 공이 똑같이 움직여서 하나로 포개져 보여요.';
-      figure.querySelector('.motion-controls [role=group] button:last-child').click();
-      refresh();
-    };
-    host.querySelector('.rw-note').after(field);
+    host.append(field);
   }
   if (v.clip) {
     const controls = document.createElement('label');
@@ -328,6 +314,22 @@ function mount(v) {
     figure.querySelector('.diagram-toggle')?.addEventListener('click', refresh);
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', refresh);
   }
+  v.draw = (k) => {
+    const t = v.clip ? (v.clipMoment ?? el.currentTime / (el.duration || 9)) : Number(el.dataset.time) || 0;
+    if (v.trial) {
+      const { task, i, u } = v.trial;
+      task.draw(k, i, u);
+      if (!v.launch && u < 0.63) burst(k, 0, 0, -1, u / 0.63, v.accent);
+    } else if (v.launch) {
+      launch(k, v, t);
+      target(k, v);
+    } else if (v.wave) waves(k, t);
+    else if (v.detector) detector(k, v, t);
+    else if (v.spin) spin(k, v);
+    else project(k, v);
+    if (v.spark < 1) burst(k, 0, 0, 1, v.spark, v.accent);
+  };
+  attach(v);
   el.before(host);
   el.classList.add('rw-source');
   el.inert = true;
@@ -346,6 +348,7 @@ for (const el of sources) {
     el,
     figure,
     episode,
+    first: el === sources[0],
     launch,
     wave,
     clip,

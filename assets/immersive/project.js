@@ -144,6 +144,12 @@ export function project(k, v, placement) {
       case 'text': {
         const str = node.textContent.trim();
         if (!str) break;
+        if (v.missing === node) {
+          k.ring(gold, x, y, z + 0.26, 0.35, true);
+          k.glow(gold, x, y, z + 0.25, 1.5);
+          k.text('?', x, y, z + 0.37, 0.62, gold);
+          break;
+        }
         const size = Math.max(0.22, Math.min(0.52, parseFloat(css.fontSize) * measure * 1.26));
         k.text(
           str,
@@ -179,7 +185,10 @@ export function project(k, v, placement) {
           );
           if (animated || (radius < 0.17 && objects.length < 80))
             k.glow(mark, x, y, z + depth, Math.max(0.34, radius * 7), 0.5);
-          if (animated) k.ring(white, x, y, z + depth, 0.19, true);
+          if (animated) {
+            k.ring(white, x, y, z + depth, 0.22, true);
+            k.glow(gold, x, y, z + depth + 0.01, 1.52, 0.73);
+          }
         }
         if (stroke || !fill)
           k.mesh('ring', c, x, y, z + 0.02, width / 2, height / 2, Math.min(0.42, radius), true, 0, 0, angle);
@@ -189,10 +198,15 @@ export function project(k, v, placement) {
         if (!width || !height || (width >= w * scale * 0.98 && height > h * scale * 0.9)) break;
         const slim = Math.min(width, height) < 0.18;
         const depth = Math.min(0.62, 0.05 + Math.min(width, height) * 0.5);
-        const base = !slim && fill === '#adc9d4' ? navy : fill;
+        const selected = v.episode === 9 && node.getAttribute('fill') === '#e0eee8';
+        const base = selected ? '#12745f' : !slim && fill === '#adc9d4' ? navy : fill;
         if (fill) k.box(base, x, y, z - depth / 2, width, height, depth, slim, 0, 0, angle);
         if (!slim) {
-          const edge = stroke || fill || ice;
+          const edge = selected ? '#73ffcd' : stroke || fill || ice;
+          if (selected) {
+            k.glow(edge, x, y, z + 0.01, width * 1.3, 0.48);
+            k.box(edge, x, y - height / 2 - 0.12, z, width * 0.65, 0.09, 0.08, true);
+          }
           const rail = Math.min(0.05, height * 0.08);
           for (const side of [-1, 1]) {
             const dy = side * (height - rail) * 0.5;
