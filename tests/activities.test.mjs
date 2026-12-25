@@ -118,3 +118,57 @@ test('every LLM chapter opens with a distinct physical scene and question', () =
   }
   assert.equal(opened.size, 69);
 });
+
+import { book12 } from '../assets/immersive/book12.js';
+import { bookWords } from '../assets/immersive/bookWords.js';
+import { bookReason } from '../assets/immersive/bookReason.js';
+
+function checkStory(lines) {
+  assert.equal(lines.length, 4);
+  assert.equal(new Set(lines).size, 4);
+  for (const line of lines) {
+    assert.ok(line.trim().length > 3, line);
+    assert.doesNotMatch(line, /undefined|null|<[^>]+>/);
+  }
+}
+
+test('each language model choice has four distinct captions and four distinct non-text states', () => {
+  const books = { 12: book12, 14: { ...bookWords, ...bookReason } };
+  let branches = 0;
+  for (const view of scenes.filter((v) => v.book)) {
+    const task = lesson(view);
+    const lines = books[view.episode][view.chapter];
+    assert.equal(lines.length, task.choices.length);
+    lines.forEach((story, i) => {
+      checkStory(story);
+      const frames = [0, 1 / 3, 2 / 3, 1].map((t) => geometry(task, i, t));
+      assert.equal(new Set(frames).size, 4, [view.episode, view.chapter, i].join('/'));
+      branches++;
+    });
+  }
+  assert.equal(branches, 153);
+});
+
+test('story rows match the source order including hidden alternatives and source captions', async () => {
+  const counts = [198, 15, 17, 16, 31, 23, 20, 36, 19, 54, 27];
+  const sequences = [99, 25, 25, 24, 51, 37, 36, 60];
+  for (const [i, count] of counts.entries()) {
+    const { default: atlas } = await import('../assets/immersive/tales/atlas' + (i + 1) + '.js');
+    assert.equal(atlas.length, count);
+    for (const [index, row] of atlas.entries()) {
+      if (i === 0 && (index === 161 || (index >= 162 && index <= 179) || index === 181)) {
+        assert.equal(row, null);
+        continue;
+      }
+      checkStory(row.slice(0, 4));
+      checkStory(row.slice(4));
+    }
+    if (i >= sequences.length) continue;
+    const { default: seq } = await import('../assets/immersive/tales/seq' + (i + 1) + '.js');
+    assert.equal(seq.length, sequences[i]);
+    for (const [j, row] of seq.entries()) {
+      if (i === 0 && ((j >= 79 && j <= 89) || j === 91)) assert.equal(row, null);
+      else checkStory(row);
+    }
+  }
+});

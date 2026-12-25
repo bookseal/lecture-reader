@@ -84,13 +84,54 @@ export const pretrain = {
         );
       }
       const canopy = 0.32 + 1.45 * ease(u, 0, 0.51);
-      k.mesh('cone', ['#3373ad', '#128471', '#c07136'][i], x, 0.93, 0, canopy, 1.15, canopy);
-      for (let j = 0; j < 12; j++) {
-        const a = (tau * j) / 12;
-        const X = x + canopy * cos(a),
-          Z = canopy * sin(a);
-        k.rod(c, x, 1.51, 0, X, 0.35, Z, 0.027, true);
-        k.ball(ice, X, 0.35, Z, 0.05);
+      for (let j = 0; j < 8; j++) {
+        const a = (tau * j) / 8;
+        const fabric = ['#3373ad', '#128471', '#c07136'][i];
+        k.mesh('canopy', j % 2 ? fabric : c, x, 0.35, 0, canopy, 1.15, canopy, false, 0, a);
+        k.ball(ice, x + canopy * cos(a), 0.35, canopy * sin(a), 0.05);
+      }
+      // The prop under the umbrella identifies who supplied the answer,
+      // even before any words appear on the sign.
+      const top = -0.43 + 0.28 * t;
+      if (i === 0) {
+        for (const side of [-1, 1]) {
+          const angle = side * (1.1 - 0.9 * t);
+          const cx = x + side * 0.61 * cos(angle),
+            cy = top + 0.61 * sin(Math.abs(angle));
+          k.box(blue, cx, cy, 0.33, 1.25, 1.07, 0.16, false, 0, 0, angle);
+          k.box('#fff5d1', cx, cy, 0.46, 1.19, 0.99, 0.1, false, 0, 0, angle);
+          for (let m = -1; m <= 1; m++)
+            k.box(
+              metal,
+              cx - m * 0.2 * sin(angle),
+              cy + m * 0.2 * cos(angle),
+              0.53,
+              0.81,
+              0.055,
+              0.04,
+              false,
+              0,
+              0,
+              angle,
+            );
+        }
+      } else if (i === 1) {
+        k.box(sea, x, top, 0.42, 2.43, 1.08, 0.1);
+        for (let m = -2; m <= 2; m++) k.box(ink, x + 0.61, top + m * 0.21, 0.5, 0.045, 0.13, 0.04);
+        note(k, '공연 표', x - 0.31, top, ice, 1.56);
+        for (let j = 0; j < 3; j++)
+          if (t > 0.5 + j * 0.17) plate(k, sun, x + 0.91, top - 0.69 + j * 0.12, 0.8, 0.38);
+      } else {
+        for (let j = 0; j < 2; j++) {
+          const cx = x + (j - 0.5) * 1.46;
+          k.box(ice, cx, top, 0.34, 1.25, 1.28, 0.16);
+          k.box(j ? rose : blue, cx, top + 0.46, 0.45, 1.25, 0.39, 0.06);
+          for (const side of [-1, 1]) k.ring(metal, cx + side * 0.33, top + 0.59, 0.53, 0.15, false, 0, 1);
+          note(k, j ? '일' : '토', cx, top - 0.16, j ? rose : blue);
+          if (j === 0 && t > 0.58)
+            k.rod(rose, cx - 0.43, top - 0.49, 0.57, cx + 0.43, top + 0.23, 0.57, 0.056, true);
+          if (j === 1 && t > 0.58) k.ring(rose, cx, top - 0.16, 0.62, 0.45 * ease(u, 0.56, 0.9), true);
+        }
       }
       k.ball(sun, x, 1.56, 0, 0.09);
       const y = -1.24 + 1.42 * t;
@@ -100,7 +141,7 @@ export const pretrain = {
       note(k, ['소설 속 한마디', '안내 직원의 답', '가상의 새 공지'][i], 2.25, y + 0.68, c, 4.12);
       note(
         k,
-        ['“글쎄요.”', '“취소되면 환불해 드려요.”', '토요일 → 일요일'][i],
+        u < 0.56 ? '공연은 하나요?' : ['“글쎄요.”', '“취소되면 환불해 드려요.”', '토요일 → 일요일'][i],
         2.25,
         y - 0.3,
         ice,
@@ -189,7 +230,7 @@ export const pretrain = {
       const t = ease(u),
         c = i ? rose : sea;
       for (const d of [-1, 1]) {
-        const y = d * 0.74 + (d < 0 && i ? 1.48 * (1 - t) : 0);
+        const y = d * 0.74 - (d < 0 && i ? 1.15 * (1 - t) : 0);
         k.rod(metal, -4.98, y, -0.21, 4.98, y, -0.21, 0.13);
         for (let j = 0; j < 6; j++) {
           const x = -3.19 + j * 1.55 - (d < 0 && !i ? t * 1.55 : 0);
@@ -203,7 +244,8 @@ export const pretrain = {
       k.rod(c, x, 0.28, 0.36, x, -0.15, 0.36, 0.12, true, true);
       k.ring(c, x, -0.74, 0.4, 0.66, true);
       note(k, '읽은 조각', 0, 1.68, blue);
-      note(k, t > 0.9 ? (i ? '같은 조각을 복사' : '다음 조각을 예측') : '정답 줄', 0, -1.68, c);
+      if (!i || t > 0.8)
+        note(k, t > 0.9 ? (i ? '같은 조각을 복사' : '다음 조각을 예측') : '정답 줄', 0, -1.68, c);
     },
   ),
   6: lab(
@@ -425,7 +467,8 @@ export const pretrain = {
         }
         note(k, j && i ? '50,257' : '102,400', 0.13, y, ice);
       }
-      if (i && t > 0.85) note(k, '52,143칸 부족', 2.9, -0.97, rose, 3.6);
+      if (t < 0.85) note(k, '점수를 줄 칸은 충분할까요?', 0.45, 1.74, ice);
+      else if (i) note(k, '52,143칸 부족', 2.69, -0.97, rose, 3.3);
       else note(k, '새 사전과 같은 크기', 0.45, 1.74, sea);
     },
   ),
@@ -542,11 +585,11 @@ export const pretrain = {
   ),
   15: lab(
     '질문과 답 사이의 선',
-    '한 줄에서 질문과 답을 나누는 세로줄을 옮겨 보세요. “게임은?”까지 질문에 넣으려면 어디가 좋을까요?',
+    '한 줄에 이어진 질문과 답을 가위로 나눠요. “게임은?”까지 질문에 넣으려면 어디를 잘라야 할까요?',
     [
       [
         '물음표 뒤',
-        '세로줄 오른쪽에 답 ‘헬다이버즈 2’가 남아요. 질문이 어디까지인지 알면 답의 첫 조각부터 채점할 수 있어요.',
+        '잘라 낸 답에 ‘헬다이버즈 2’만 남았어요. 질문이 어디까지인지 알면 답의 첫 조각부터 채점할 수 있어요.',
       ],
       [
         '첫 단어 뒤',
@@ -554,22 +597,74 @@ export const pretrain = {
       ],
     ],
     (k, i, u) => {
-      const t = ease(u),
-        x = (i ? -1.61 : 1.06) * ease(u, 0, 0.43);
-      k.box(ink, 0, 0, 0, 9.68, 1.11, 0.33);
-      for (let j = 0; j < 23; j++) k.box(metal, -4.4 + 0.4 * j, -0.72, 0, 0.039, j % 5 ? 0.14 : 0.32, 0.06);
-      const a = -4.8,
-        b = 4.8;
-      k.box(blue, (a + x) / 2, 0.6, 0, x - a, 0.11, 0.21, true);
-      k.box(sun, (b + x) / 2, 0.6, 0, b - x, 0.11, 0.21, true);
-      note(k, '좋아하는', -3.28, 0);
-      note(k, '게임은?', -0.31, 0);
-      note(k, '헬다이버즈 2', 2.93, 0);
-      k.rod(rose, x, 0.99 - t * 2.13, 0.72, x, 1.22, 0.72, 0.073, true);
-      k.mesh('cone', rose, x, 1.24, 0.72, 0.21, 0.52, 0.21, true, 0, 0, Math.PI);
-      note(k, '질문', (a + x) / 2, 1.27, blue);
-      note(k, '답', (b + x) / 2, 1.27, sun);
-      if (t > 0.92) note(k, i ? '답에 질문이 섞였어요' : '답의 시작점을 찾았어요', 0, -1.69);
+      // A single strip, then the snip, two separate strips, and a visual
+      // check. The words travel with their paper even when the cut is wrong.
+      const x = i ? -1.61 : 1.06;
+      const cut = ease(u, 0.28, 0.45);
+      const split = ease(u, 0.43, 0.7);
+      const reveal = ease(u, 0.72, 0.96);
+      for (const side of split ? [-1, 1] : [0]) {
+        const question = side < 0;
+        const a = side > 0 ? x : -4.58;
+        const b = side < 0 ? x : 4.58;
+        const mid = (a + b) / 2;
+        const y = -side * 0.94 * split;
+        const c = split === 0 ? '#f7dda3' : question ? blue : sun;
+        k.box(c, mid, y, 0, b - a, 1.26, 0.18);
+        const holes = Math.round((b - a) / 0.4);
+        for (let j = 0; j < holes; j++) {
+          const hole = a + ((b - a) * (j + 0.5)) / holes;
+          for (const d of [-1, 1]) k.ball(ink, hole, y + d * 0.51, 0.1, 0.05);
+        }
+        if (split > 0.12) note(k, question ? '질문' : '답', mid, y + 0.94, c);
+      }
+      note(k, '좋아하는', -3.1, 0.94 * split);
+      note(k, '게임은?', -0.28, (i ? -1 : 1) * 0.94 * split, i && split ? rose : ice);
+      note(k, '헬다이버즈 2', 2.76, -0.94 * split);
+      if (u > 0 && u < 0.65) {
+        const rise = ease(u, 0.47, 0.65) + 1 - ease(u, 0, 0.23);
+        const y = 1.53 - 1.48 * cut + 3 * rise;
+        const sx = x * ease(u, 0, 0.23);
+        const spread = 0.49 - 0.45 * cut;
+        if (u > 0.16 && cut < 1) {
+          for (let j = -3; j <= 3; j++) k.box(rose, x, j * 0.18, 0.16, 0.06, 0.12, 0.06, true);
+        }
+        for (const d of [-1, 1]) {
+          const z = 0.47 + d * 0.04;
+          const hx = sx + d * (0.24 + 0.36 * spread);
+          k.rod(rose, hx, y + 0.54, z, sx, y, z, 0.082, true);
+          k.ring(rose, hx, y + 0.55, z, 0.25, true);
+          k.rod(ice, sx, y, z, sx - d * spread, y - 1, z, 0.128, true, true);
+        }
+        k.ball(metal, sx, y, 0.61, 0.123);
+      }
+      if (reveal > 0) {
+        // The answer can be scored on its own only if the whole question
+        // stayed together. Put the outcome in the space the cut freed up.
+        const cx = i ? 1.4 : 2.85;
+        const y = 0.98 + 1.5 * (1 - reveal) ** 2;
+        k.glow(i ? rose : sea, cx, y, 0, 3.6 * reveal);
+        if (i) {
+          k.ring(rose, cx, y, 0.25, 0.9 * reveal, true);
+          for (const d of [-1, 1])
+            k.rod(rose, cx - 0.45, y + d * 0.45, 0.52, cx + 0.45, y - d * 0.45, 0.52, 0.105, true);
+        } else {
+          k.box(ice, cx, y, 0, 1.57, 0.95, 0.52);
+          for (const d of [-1, 1]) {
+            k.mesh('orb', ice, cx + d * 0.81, y - 0.19, 0, 0.53, 0.85, 0.46, false, 0, 0, d * 0.42);
+            k.box(ink, cx - 0.77, y, 0.46, d < 0 ? 0.56 : 0.19, d < 0 ? 0.19 : 0.56, 0.07);
+          }
+          for (let j = 0; j < 4; j++)
+            k.ball(
+              tones[j],
+              cx + 0.78 + 0.21 * cos((j * tau) / 4),
+              y + 0.21 * sin((j * tau) / 4),
+              0.48,
+              0.123,
+            );
+        }
+        if (reveal > 0.65) note(k, i ? '답에 질문이 섞였어요' : '답의 시작점을 찾았어요', 0, -1.98);
+      }
     },
   ),
   16: lab(
@@ -599,7 +694,8 @@ export const pretrain = {
         k.rod(metal, x, 0.3, 0, x, -0.24, 0, 0.045);
         k.mesh('disk', j < 2 ? metal : '#15695e', x, -0.78, 0, 0.69, 0.27, 0.69, false, Math.PI / 2);
         note(k, j < 2 ? '−100' : '채점', x, -0.78, j < 2 ? sun : sea, 1.45);
-        if (t > 0.15 * j) k.ring(j < 2 ? sun : sea, x, -0.78, 0.15, 0.72, true);
+        const progress = ease(u, j * 0.23, j * 0.23 + 0.23);
+        if (progress) k.ring(j < 2 ? sun : sea, x, -0.78, 0.15, 0.72 * progress, true);
       }
       note(k, '조각을 단순화한 예', 0, -1.86, ice);
     },
@@ -657,11 +753,11 @@ export const pretrain = {
       ],
     ],
     (k, i, u) => {
-      const t = ease(u);
+      const count = i ? Math.floor(u * 7) : Math.floor(u * 3 + 0.05);
       k.box('#125052', 0, 0.13, 0, 9.83, 2.62, 0.52);
       for (let j = 0; j < 7; j++) {
         const x = 1.35 * (j - 3),
-          on = j < t * 7 && (i || [0, 2, 4].includes(j));
+          on = i ? j < count : j % 2 === 0 && j < 2 * count;
         k.ring(sun, x, 1.44, 0.06, 0.22, true, 0, 1.09);
         k.box(on ? '#1b9181' : ink, x, 0.07, 0.29, 1.23, 2.21, 0.14);
         note(k, '월화수목금토일'[j], x, 0.74);
@@ -670,7 +766,7 @@ export const pretrain = {
           k.rod(ice, x - 0.09, -0.54, 0.48, x + 0.34, 0.05, 0.48, 0.077, true);
         }
       }
-      note(k, i ? '예시  ·  7일 모두' : '예시  ·  일주일에 3일', 0, -1.7, i ? sun : sea);
+      note(k, '게임한 날  ·  ' + count + '일', 0, -1.7, i ? sun : sea);
     },
   ),
   19: lab(
@@ -709,9 +805,14 @@ export const pretrain = {
         note(k, '시스템  ·  기본 역할 지정', 0, 1.85, blue);
         note(k, '여기서 말할 차례가 바뀌어요', 0, -1.73, sea);
       } else {
-        k.box(metal, 0, 0.29, 0.12, 6.4, 1.05, 0.22);
-        note(k, '좋아하는 과일은? 오렌지와 바나나', 0, 0.29, ice, 6.2);
-        note(k, '화자 표시 없음', 0, -1.68, rose);
+        const slide = ease(u, 0.2, 0.87);
+        for (const side of [-1, 1]) {
+          const x = side * 1.56,
+            y = 0.29 - side * (1 - slide) * 0.94;
+          k.box(metal, x, y, 0.12, 3.12, 1.05, 0.22);
+          note(k, side < 0 ? '좋아하는 과일은?' : '오렌지와 바나나', x, y, ice, 3);
+        }
+        if (t > 0.9) note(k, '화자 표시 없음', 0, -1.68, rose);
       }
     },
   ),
@@ -732,7 +833,8 @@ export const pretrain = {
       const t = ease(u);
       for (let j = 0; j < 5; j++) {
         const x = j * 1.62 - 3.24;
-        const y = (1 - t) * 0.92 + t * (i ? -0.97 + j * 0.34 : -0.88);
+        const fall = ease(u, 0.17 + 0.065 * j, 0.68 + 0.065 * j);
+        const y = (1 - fall) * 1.12 + fall * (i ? -1.02 + j * 0.26 : -0.88);
         k.ring(blue, x, 1.12, 0, 0.5, true);
         note(k, j + 1, x, 1.12, ice);
         k.mesh('disk', i ? sea : sun, x, y, 0.21, 0.49, 0.22, 0.49, false, Math.PI / 2, 0, t * Math.PI);

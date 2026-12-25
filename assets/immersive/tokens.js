@@ -132,7 +132,15 @@ export const tokens = {
           k.rod(jade, x - 0.17, h - 0.28, 0, x + 0.42, h + 0.39, 0, 0.076, true);
         }
       }
-      label(k, spam ? '무료 발견' : '무료 없음', 0, -0.45, spam ? pink : jade, 0.47, 1.88);
+      label(
+        k,
+        u < 0.27 ? '무료 찾기' : spam ? '무료 발견' : '무료 없음',
+        0,
+        -0.45,
+        spam ? pink : jade,
+        0.47,
+        1.88,
+      );
     },
   ),
   6: scene(
@@ -155,12 +163,18 @@ export const tokens = {
       k.ring(i ? pink : jade, -2.48, y, 0.36, 0.73, true);
       k.glow(i ? pink : jade, -2.48, y, 0.43, 2.81, 0.68);
       k.rod(ink, -1.99, y - 0.57, 0.36, -1, y - 1.56, 0.36, 0.14);
-      label(k, i ? '접근 안 됨' : '행사 17일', -2.62, 0.07);
+      if (u > 0.48) label(k, i ? '접근 안 됨' : '행사 17일', -2.62, 0.07);
       k.box(white, 2.4, 0.21, 0, 3.39, 2.94, 0.25);
       k.box('#b13b46', 2.4, 1.46, 0.11, 3.44, 0.59, 0.23);
       for (const dx of [-1, 1]) k.ring(steel, 2.4 + dx, 1.76, 0.13, 0.32, false, 0, 1.02);
       label(k, !i && u > 0.75 ? '17' : '?', 2.4, 0.03, i ? pink : jade, 1.38);
-      label(k, i ? '날짜 확인 불가' : '원문과 대조', 2.4, -1.71, i ? pink : jade);
+      label(
+        k,
+        u < 0.65 ? '행사는 며칠일까?' : i ? '날짜 확인 불가' : '원문과 대조',
+        2.4,
+        -1.71,
+        i ? pink : jade,
+      );
     },
   ),
   7: scene(
@@ -283,8 +297,15 @@ export const tokens = {
         for (let j = 0; j < 9; j++)
           k.box(j % 2 ? steel : ink, x + (j - 4) * 0.53, 0.02, 0, 0.49, 3.7 * t, 0.38);
       label(k, '오늘은', -2.89, 1.06);
-      label(k, i ? '… ?' : '비', -2.89, -0.17, amber, 1.05);
-      label(k, i ? '뒤는 가렸어요' : '가 와서 우산을 폈다', 1.95, -1.75, i ? pink : jade, 0.49);
+      label(k, i || u < 0.76 ? '… ?' : '비', -2.89, -0.17, amber, 1.05);
+      label(
+        k,
+        u < 0.26 ? '…' : i ? '뒤는 가렸어요' : '가 와서 우산을 폈다',
+        1.95,
+        -1.75,
+        i ? pink : jade,
+        0.49,
+      );
     },
   ),
   10: scene(
@@ -351,6 +372,11 @@ export const tokens = {
       k.box(ink, -3.42, 0.74, 0.07, 2.32, 0.36, 0.21);
       for (const x of [-3.95, -2.89]) dial(k, x, -0.61, 0.45, jade, (u * n) % 1);
       label(k, 'GPT 한 대', -3.4, 1.67, jade);
+      if (u > 0.8) {
+        const finish = ease(u, 0.8, 1);
+        k.rod(jade, 1, 1.42, 0.1, 1 + 0.42 * finish, 1.42 - 0.36 * finish, 0.1, 0.076, true);
+        k.rod(jade, 1.42, 1.06, 0.1, 1.42 + 0.88 * finish, 1.06 + 0.71 * finish, 0.1, 0.076, true);
+      }
       const w = 2.05 + j * 1.56;
       k.box(white, -1.9 + w * 0.5, 0.01, 0, w, 1.63, 0.24);
       label(
@@ -427,7 +453,7 @@ export const tokens = {
       }
       for (let j = 0; j < 2; j++) {
         const id = j ? 8 : 2,
-          x = -4.15 + 0.83 * (i ? id + (1 + j - id) * t : 5 + (id - 5) * t),
+          x = -4.15 + 0.83 * (i ? id + (1 + j - id) * t : 5 + (j ? 0.59 : -0.59) * (1 - t) + (id - 5) * t),
           y = i ? -0.54 + 1.01 * t : -0.54 + 1.12 * (1 - t),
           c = j ? jade : pink;
         k.ball(c, x, y, 0, 0.32);
@@ -476,7 +502,8 @@ export const tokens = {
       const words = i ? ['Hello', ',', 'John', '!'] : ['Hello,', 'John!'];
       words.forEach((word, j) => {
         const end = i ? [-3.41, -1.04, 1.32, 3.69][j] : [-2.26, 2.26][j];
-        const x = end * (0.73 + 0.27 * ease(u, 0.4, 1));
+        if (u < 0.41) return;
+        const x = end * (0.87 + 0.13 * ease(u, 0.4, 1));
         const y = -1.31 + 0.46 * (1 - u),
           w = word.length === 1 ? 1.04 : 2.68;
         k.box('#f7dfaa', x, y, 0, w, 0.9, 0.11);
@@ -506,11 +533,11 @@ export const tokens = {
           word = n ? 'brown' : 'the',
           id = n ? '0' : '7';
         k.rod(c, -4, y, 0, 4, y, 0, 0.048, true);
-        label(k, word, -0.92, y, white, 0.52);
-        label(k, id, 0.89, y, c, 0.61);
+        label(k, word, -0.92, y - 0.36, white, 0.46);
+        label(k, id, 0.89, y - 0.36, c, 0.52);
         const x = (i ? -1 : 1) * (-4 + 8 * t);
-        plate(k, c, x, y, 0.56);
-        label(k, (i ? 1 - t : t) > 0.5 ? id : word, x, y, white, 0.48, 1.66);
+        plate(k, c, x, y + 0.26, 0.44);
+        label(k, (i ? 1 - t : t) > 0.5 ? id : word, x, y + 0.26, white, 0.48, 1.66);
       }
       label(k, '임시 사전', 0, 1.69, blue, 0.44);
       label(k, i ? '←  글로' : '글에서  →', -3.56, 1.76, jade, 0.48);
@@ -551,7 +578,7 @@ export const tokens = {
           } else k.ring(steel, x, y, 0.18, 0.54);
         }
       }
-      label(k, i ? '각각 5칸' : '서로 다른 길이', 0, 1.88);
+      label(k, u < 0.78 ? '두 줄 채우기' : i ? '각각 5칸' : '서로 다른 길이', 0, 1.88);
     },
   ),
   17: scene(
@@ -570,13 +597,14 @@ export const tokens = {
     (k, i, u) => {
       let count = 0;
       for (let j = 0; j < 3; j++) {
-        const t = ease(u, j * 0.15, 0.68 + j * 0.15),
+        const t = i ? ease(u, j * 0.15, 0.68 + j * 0.15) : ease(u, j / 3, (j + 1) / 3),
           y = 1.21 - j * 1.21;
         k.rod(steel, -4.44, y, -0.25, 1.76, y, -0.25, 0.06);
         if (i && t > 0.78) chip(k, -2.16, y, 'ab', jade, 2.05);
         else
           for (const s of [-1, 1]) {
             const x = -2.16 + s * (1.15 - (i ? 0.83 * t : 0));
+            if (!i && t > 0) k.ring(jade, x, y, 0.2, 0.54, true);
             plate(k, s < 0 ? blue : jade, x, y, 0.48);
             label(k, s < 0 ? 'a' : 'b', x, y);
           }
@@ -663,7 +691,7 @@ export const tokens = {
         label(k, j + '번', x - 1.41, y, white, 0.4);
         values[j].forEach((a, n) => label(k, a, x - 0.36 + n * 0.88, y, white, 0.46));
       }
-      label(k, id + 1 + '번째 줄', 2.38, 1.61, jade, 0.61);
+      if (u > 0.49) label(k, id + 1 + '번째 줄', 2.38, 1.61, jade, 0.61);
       for (let n = 0; n < 3; n++)
         for (let j = 0; j < values[id][n]; j++)
           k.ball(
@@ -752,7 +780,15 @@ export const tokens = {
         );
       }
       label(k, '+', 0, 0.16, white, 0.78);
-      if (t > 0.92) label(k, i ? '5 + 3 = 8' : '5 + 1 = 6', 0, 1.52, white, 0.54);
+      if (t > 0.92)
+        label(
+          k,
+          u < 0.79 ? (i ? '5 + 3 = ?' : '5 + 1 = ?') : i ? '5 + 3 = 8' : '5 + 1 = 6',
+          0,
+          1.52,
+          white,
+          0.54,
+        );
       for (let j = 0; j < 3; j++) {
         const x = (j - 1) * 1.36;
         k.ring(j === pos ? jade : steel, x, -1.59, 0, 0.47, true);

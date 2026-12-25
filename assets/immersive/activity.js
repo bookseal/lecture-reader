@@ -2,13 +2,13 @@ import { cue, soundButton } from './feedback.js?v=stories3';
 import { language } from './language.js?v=stories3';
 import { people } from './people.js';
 import { science } from './science.js';
-import { launch } from './motion.js';
+import { launch } from './motion.js?v=folio1';
 
-import { intro } from './intro.js';
-import { tokens } from './tokens.js';
-import { transform } from './transform.js';
-import { outputs } from './outputs.js';
-import { pretrain } from './pretrain.js';
+import { intro } from './intro.js?v=folio1';
+import { tokens } from './tokens.js?v=folio1';
+import { transform } from './transform.js?v=folio1';
+import { outputs } from './outputs.js?v=folio1';
+import { pretrain } from './pretrain.js?v=folio1';
 
 export const chapters = {
   12: { 1: language({ episode: 12 }), ...pretrain },
@@ -159,6 +159,10 @@ function chapterStory(v, panel, task) {
       if (hint.textContent) hint.textContent = '';
     }
   }
+  v.seekTrial = (t) => {
+    show(t);
+    freeze();
+  };
   slider.onpointerdown = freeze;
   slider.oninput = () => {
     show(Number(slider.value) / 100);
@@ -174,7 +178,8 @@ function chapterStory(v, panel, task) {
     if (manual) cue(sound);
     pause.textContent = '멈춤';
     show(from);
-    v.animate(2400 * (1 - from), (t) => {
+    if (!manual && reduced?.matches) return freeze();
+    v.animate(12800 * (1 - from), (t) => {
       const u = from + (1 - from) * t;
       if (manual && !reduced?.matches) {
         if (t === 1) cue(viewed.size === buttons.length - 1 && !viewed.has(i) ? 'success' : 'next');
@@ -221,6 +226,12 @@ function story(v, panel, task) {
   let next;
   if (v.launch) {
     v.goal = 60;
+    v.landing = () =>
+      hits(v)
+        ? '주황 공이 고리를 통과했어요!'
+        : v.gravity > force(v.goal)
+          ? '고리 아래로 떨어졌어요. 다음엔 힘을 줄여 볼까요?'
+          : '고리 위를 지났어요. 다음엔 힘을 키워 볼까요?';
     const field = host.querySelector(':scope > label');
     timeline.remove();
     row.before(field);
@@ -258,7 +269,8 @@ function story(v, panel, task) {
     feedback.textContent = '';
     scrub.value = 0;
     host.classList.add('rw-solving');
-    v.animate(v.launch ? 1750 : 1350, (t) => {
+    if (!manual && reduced?.matches) return;
+    v.animate(v.launch ? 5600 : 11200, (t) => {
       v.trial.u = t;
       scrub.value = Math.round(100 * t);
       if (t === 1) {
@@ -278,6 +290,24 @@ function story(v, panel, task) {
       }
     });
   }
+  v.seekTrial = (t) => {
+    if (!v.launch) {
+      scrub.value = Math.round(t * 100);
+      scrub.oninput();
+      return;
+    }
+    v.anim = null;
+    v.trial.u = t;
+    feedback.textContent =
+      t === 1
+        ? hits(v)
+          ? '두 공이 같은 시간에 도착했어요. 주황 공은 고리를 통과했어요.'
+          : v.gravity > force(v.goal)
+            ? '아래로 너무 많이 떨어졌어요. 당기는 힘을 줄여 보세요.'
+            : '고리 위를 지났어요. 아래로 당기는 힘을 키워 보세요.'
+        : '';
+    next.hidden = t !== 1 || !hits(v);
+  };
   v.leave = () => {
     v.anim = null;
     v.trial = null;

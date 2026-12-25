@@ -167,7 +167,7 @@ main .reader-lab p.lab-result, main .lab-comparison {
 @media(max-width:820px) { #contents:not(.open) .toc-labs { display:none; } }
 @media(max-width:820px) { main .chapter-station { scroll-margin-top:8px; } }
 #toc-list .chapter-lab-count{display:inline-block;vertical-align:middle;margin-left:.45em;border-radius:4px;padding:.02em .42em;background:#223c36;color:#a9d4bf;font:600 .7rem/1.5 system-ui,sans-serif;white-space:nowrap}
-</style><link rel="stylesheet" href="../../assets/immersive/reader.css?v=stories3"><script type="module" data-immersive="3" src="../../assets/immersive/reader.js?v=stories3"></script></head><body><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none"><defs><linearGradient id="atlas-day" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c7dfdc"/><stop offset="1" stop-color="#fff0c9"/></linearGradient>
+</style><link rel="stylesheet" href="../../assets/immersive/reader.css?v=folio1"><script type="module" data-immersive="3" src="../../assets/immersive/reader.js?v=folio1"></script></head><body><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none"><defs><linearGradient id="atlas-day" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c7dfdc"/><stop offset="1" stop-color="#fff0c9"/></linearGradient>
 <linearGradient id="atlas-wall" x2="1" y2=".8"><stop stop-color="#f9efd7"/><stop offset=".65" stop-color="#e4e5d6"/><stop offset="1" stop-color="#c8d9d0"/></linearGradient>
 <linearGradient id="atlas-floor" x2=".3" y2="1"><stop stop-color="#e6dbc2"/><stop offset="1" stop-color="#f9f1df"/></linearGradient>
 <linearGradient id="atlas-neon" x2="1" y2=".4"><stop stop-color="#172a3a"/><stop offset=".55" stop-color="#254f5c"/><stop offset="1" stop-color="#53445d"/></linearGradient>
@@ -490,6 +490,8 @@ function answerArt(t,ch) {
     const kind = figure.dataset.custom;
     const render = kind === 'answer' ? answerArt : kind === 'yes' ? bookScene : kind === 'extra' ? extraScene : paragraphArt;
     let frame = 0, progress = 0, phase = -1, lastDraw = 0;
+    svg.storyFrame = time => render(time,ch,paragraph);
+    svg.storySeek = time => { player.manual=true; progress=time; player.pause(); draw(); };
     function draw() {
       const step = Math.min(2, Math.floor(progress*3));
       if (phase !== step) {
@@ -498,7 +500,8 @@ function answerArt(t,ch) {
         svg.setAttribute('aria-label',description.textContent);
         steps.forEach((btn,i) => btn.setAttribute('aria-pressed',String(i===step)));
       }
-      svg.innerHTML = render(progress, ch, paragraph);
+      svg.dataset.time = progress;
+      svg.innerHTML = svg.storyFrame(progress);
     }
     const player = {
       manual:false,
@@ -506,9 +509,9 @@ function answerArt(t,ch) {
         if (frame) return;
         if (progress===1) progress=0;
         play.textContent='멈춤';
-        const start=performance.now()-progress*12000;
+        const start=performance.now()-progress*14400;
         function tick(now) {
-          progress=Math.min(1,Math.max(0,(now-start)/12000));
+          progress=Math.min(1,Math.max(0,(now-start)/14400));
           if (now-lastDraw>65 || progress===1) {draw();lastDraw=now;}
           if (progress<1) frame=requestAnimationFrame(tick);
           else player.pause();
@@ -755,9 +758,9 @@ return {spec:pairSpec,draw:pairDraw};})();
  function label(u){const action=u.active?'일시정지':u.t>=1?'다시 재생':'재생';u.button.textContent=action;u.button.setAttribute('aria-label',u.svgs[0].getAttribute('aria-label')+' · '+action)}
  function halt(u){u.active=false;label(u)}
  function schedule(){if(!frame&&!document.hidden&&[...visible].some(u=>u.active))frame=requestAnimationFrame(tick)}
- function tick(now){frame=0;if(!last||now-last>=75){const delta=last?Math.min(now-last,160):0;last=now;for(const u of visible){if(!u.active)continue;u.t=Math.min(1,u.t+delta/8500);paint(u);if(u.t>=1)halt(u)}}schedule();if(!frame)last=0}
+ function tick(now){frame=0;if(!last||now-last>=75){const delta=last?Math.min(now-last,160):0;last=now;for(const u of visible){if(!u.active)continue;u.t=Math.min(1,u.t+delta/14200);paint(u);if(u.t>=1)halt(u)}}schedule();if(!frame)last=0}
  const observer=new IntersectionObserver(entries=>{for(const e of entries){const u=units.get(e.target);if(e.isIntersecting){visible.add(u);if(!u.manual&&!reduced.matches&&u.t<1){u.active=true;label(u)}}else{visible.delete(u);halt(u)}}schedule()});
- for(const el of document.querySelectorAll('.atlas-pair')){const u={ch:+el.dataset.ch,n:+el.dataset.n,draw:atlasBooks[el.dataset.book].draw,svgs:[...el.querySelectorAll('svg[data-kind]')],range:el.querySelector('input'),button:el.querySelector('button'),t:0,active:false,manual:false};units.set(el,u);label(u);u.button.onclick=()=>{u.manual=true;if(u.active)halt(u);else{if(u.t>=1)u.t=0;u.active=true;label(u);schedule()}};u.range.oninput=()=>{u.manual=true;u.t=u.range.value/100;halt(u);paint(u)};observer.observe(el)}
+ for(const el of document.querySelectorAll('.atlas-pair')){const u={ch:+el.dataset.ch,n:+el.dataset.n,draw:atlasBooks[el.dataset.book].draw,svgs:[...el.querySelectorAll('svg[data-kind]')],range:el.querySelector('input'),button:el.querySelector('button'),t:0,active:false,manual:false};for(const svg of u.svgs)svg.storyFrame=t=>u.draw(u.ch,u.n,svg.dataset.kind,t);units.set(el,u);label(u);u.button.onclick=()=>{u.manual=true;if(u.active)halt(u);else{if(u.t>=1)u.t=0;u.active=true;label(u);schedule()}};u.range.oninput=()=>{u.manual=true;u.t=u.range.value/100;halt(u);paint(u)};observer.observe(el)}
  reduced.addEventListener('change',()=>{for(const u of visible){if(reduced.matches)halt(u);else if(!u.manual&&u.t<1){u.active=true;label(u)}}schedule()});
  document.addEventListener('visibilitychange',()=>{last=0;schedule()});
  for(const studio of document.querySelectorAll('.atlas-studio')){const list=[...studio.querySelectorAll('.atlas-pair')],select=studio.querySelector('select');const announcement=document.createElement('span');announcement.className='atlas-sr';announcement.setAttribute('role','status');select.after(announcement);const show=()=>list.forEach((el,i)=>el.hidden=i!==select.selectedIndex);select.onchange=show;for(const b of studio.querySelectorAll('button[data-step]'))b.onclick=()=>{select.selectedIndex=(select.selectedIndex+Number(b.dataset.step)+list.length)%list.length;show();announcement.textContent=select.selectedOptions[0].textContent};show()}

@@ -2,6 +2,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chapters } from '../assets/immersive/activity.js';
 
+import { book12 } from '../assets/immersive/book12.js';
+import { bookWords } from '../assets/immersive/bookWords.js';
+import { bookReason } from '../assets/immersive/bookReason.js';
+const stories = { 12: book12, 14: { ...bookWords, ...bookReason } };
 const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 for (const [episode, tasks] of Object.entries(chapters)) {
   const path = new URL('../episodes/' + episode + '/index.html', import.meta.url);
@@ -14,8 +18,14 @@ for (const [episode, tasks] of Object.entries(chapters)) {
     if (++count !== n) throw new Error('Check chapter ' + n);
     const branches = choices
       .map(
-        ({ label, result }) =>
-          '<details><summary>' + escape(label) + '</summary><p>' + escape(result) + '</p></details>',
+        ({ label, result }, i) =>
+          '<details><summary>' +
+          escape(label) +
+          '</summary><ol>' +
+          stories[episode][n][i].map((line) => '<li>' + escape(line) + '</li>').join('') +
+          '</ol><p>' +
+          escape(result) +
+          '</p></details>',
       )
       .join('');
     return (

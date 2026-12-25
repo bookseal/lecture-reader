@@ -199,3 +199,65 @@ export function detector(k, v, t) {
   }
   text('검출 ' + count + '회', 2.68, -1.8, 0.46, 0.38, orange);
 }
+
+// Crossed polarizers. The switch sets the apparatus. Each pair of pages
+// first shows the arrangement, then traces a beam through those same plates.
+export function filters(k, v, u) {
+  const middle = u >= 0.5,
+    ray = middle ? clamp(3 * u - 2) : clamp(3 * u);
+  const light = '#ffe49a',
+    steel = '#6889af';
+  function plate(x, angle, label) {
+    k.box(iron, x, -1.89, 0, 1.26, 0.24, 1.5);
+    k.rod(steel, x, -1.77, 0, x, -1, 0, 0.09);
+    k.ring(steel, x, 0, 0, 1.1, true, 0, -0.65);
+    for (let n = -3; n <= 3; ++n) {
+      const dx = n * 0.25,
+        dy = Math.sqrt(1 - dx * dx);
+      const tip = (s) => {
+        const d = dx * Math.cos(angle) + s * dy * Math.sin(angle);
+        return [x + d * 0.8, s * dy * Math.cos(angle) - dx * Math.sin(angle), d * 0.6];
+      };
+      k.rod(mint, ...tip(1), ...tip(-1), 0.035, true);
+    }
+    k.text(label, x, 1.48, 0, 0.39, silver);
+  }
+  plate(-3.25, 0, '세로');
+  if (middle) plate(0, pi / 4, '45°');
+  plate(3.25, pi / 2, '가로');
+  if (!ray) return;
+  const end = -3.25 + ray * 7.8;
+  for (const [x, right, fraction] of middle
+    ? [
+        [-3.25, 0, 1],
+        [0, 3.25, 0.5],
+        [3.25, 4.55, 0.25],
+      ]
+    : [[-3.25, 3.25, 1]]) {
+    if (x >= end) continue;
+    const edge = Math.min(end, right);
+    k.rod(light, x, 0, 0, edge, 0, 0, 0.12 * Math.sqrt(fraction), true);
+    k.glow(light, edge, 0, 0.08, 1.7 * fraction + 0.33, 0.71);
+    k.text(fraction * 100 + '%', (x + right) / 2, -0.75, 0.55, 0.36, light);
+  }
+  if (end >= 3.25) {
+    k.text(middle ? '통과' : '차단', 4.25, 0.78, 0.24, 0.42, middle ? mint : orange);
+    if (!middle) k.text('0%', 4.05, -0.75, 0.55, 0.38, orange);
+  }
+}
+
+// One X operation. The third page follows the same state out of the gate
+// before the final measurement is displayed.
+export function flip(k, v, u) {
+  const x = -3.8 + 7.6 * u,
+    open = clamp(3 * u - 1);
+  k.box(iron, 0, -1, 0, 9, 0.28, 1.6);
+  for (const z of [-0.5, 0.5]) k.rod(silver, -4.4, -0.78, z, 4.4, -0.78, z, 0.055);
+  k.ring(mint, 0, 0, 0, 1.26, true, 0, -0.66);
+  k.text('X', 0, 1.66, 0, 0.6, mint);
+  k.box(orange, x, 0, 0.36, 1.2, 1.32, 0.22, false, 0, pi * open);
+  k.text(open > 0.5 ? '1' : '0', x, 0, 0.82, 0.83, '#fff6bb');
+  k.text('준비', -3.75, -1.56, 0, 0.42, silver);
+  k.text(u < 0.99 ? '결과 ?' : '결과 1', 3.58, -1.56, 0, 0.42, u < 0.99 ? silver : mint);
+  if (u === 1) k.glow(mint, x, 0, 0, 3, 0.65);
+}

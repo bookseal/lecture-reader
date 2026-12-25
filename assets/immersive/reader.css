@@ -531,3 +531,175 @@ body :is(.lab-visual, .atlas-canvas):has(> .rw) {
   border: 0;
   color: #d6f6ed;
 }
+
+/* The illustrated strip stays inside the figure, including its large view. */
+.rw .rw-folio {
+  --ink: #132b3e;
+  --gold: #ffce79;
+  background: #0c1c2b;
+  border-top: 1px solid #31475b;
+  font:
+    15px/1.55 system-ui,
+    sans-serif;
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.rw .rw-page {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff3d9;
+  color: var(--ink);
+  padding: 12px 14px;
+  min-height: 74px;
+}
+.rw .rw-index {
+  color: #875429;
+  font:
+    750 13px/1.35 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rw .rw-caption {
+  flex: 1;
+  font:
+    650 17px/1.5 system-ui,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.rw button.rw-unfold {
+  background: transparent;
+  color: #4f4232;
+  border: 1px solid #b4a183;
+  font:
+    600 12px/1.3 system-ui,
+    sans-serif;
+  padding: 7px 8px;
+  min-height: 34px;
+  flex: none;
+  border-radius: 6px;
+  width: auto;
+  margin: 0;
+  cursor: pointer;
+}
+.rw .rw-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  padding: 11px 12px;
+  gap: 8px;
+}
+.rw button.rw-frame {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  border: 2px solid #375366;
+  border-radius: 8px;
+  background: #132b3e;
+  color: #e6f5ff;
+  cursor: pointer;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  white-space: normal;
+  text-align: left;
+  font:
+    550 14px/1.5 system-ui,
+    sans-serif;
+}
+.rw button.rw-frame[aria-current='true'] {
+  border-color: var(--gold);
+  background: #303237;
+}
+.rw button.rw-frame:hover {
+  border-color: #84eadb;
+}
+.rw .rw-frame .rw-mini {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.91;
+  display: block;
+  background: #0d2030;
+  border: 0;
+  margin: 0;
+  min-height: 0;
+  max-height: none;
+  pointer-events: none;
+}
+.rw .rw-number {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  background: #294659;
+  padding: 0 5px;
+  border-radius: 0 0 6px;
+  font:
+    700 11px/1.65 system-ui,
+    sans-serif;
+  color: #fff;
+}
+.rw .rw-frame[aria-current='true'] .rw-number {
+  background: var(--gold);
+  color: #102532;
+}
+.rw .rw-line {
+  display: none;
+}
+.rw .rw-open .rw-line {
+  display: block;
+  padding: 8px 10px;
+}
+.rw .rw-open .rw-strip {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rw .rw-strip button:focus-visible {
+  outline-offset: 1px;
+}
+.rw .rw-folio[hidden] {
+  display: none;
+}
+@container (max-width:510px) {
+  .rw .rw-page {
+    gap: 7px;
+    padding: 9px 10px;
+    flex-wrap: wrap;
+  }
+  .rw .rw-caption {
+    font-size: 15px;
+    order: 3;
+    flex: 0 0 100%;
+  }
+  .rw .rw-index {
+    font-size: 12px;
+  }
+  .rw button.rw-unfold {
+    margin-left: auto;
+    min-height: 29px;
+    padding: 5px 7px;
+  }
+  .rw .rw-strip {
+    gap: 4px;
+    padding: 7px;
+  }
+  .rw .rw-frame .rw-number {
+    font-size: 9px;
+    padding: 0 3px;
+  }
+  .rw .rw-open .rw-line {
+    font-size: 13px;
+    padding: 6px;
+  }
+}
+
+/* Original playback would leave the selected experiment. The reset button
+   brings it back together with the original illustration. */
+:is(figure, .motion-panel):has(> .rw-solving:not(.rw-flat)) > .motion-controls {
+  display: none;
+}

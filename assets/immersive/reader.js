@@ -1,12 +1,14 @@
-import { attach, burst, target } from './activity.js?v=stories3';
+import { attach, burst, target } from './activity.js?v=folio1';
+import { prepare, mountFolio } from './folio.js';
 import { createStudio } from './studio.js?v=stories3';
 import { room, accents } from './rooms.js?v=stories3';
-import { launch, waves, spin, detector } from './motion.js';
-import { project } from './project.js?v=stories3';
+import { launch, waves, spin, detector } from './motion.js?v=folio1';
+import { project } from './project.js?v=folio1';
 
 const episode = +document.querySelector('[data-immersive]').dataset.immersive;
 const selector =
   '.motion-scene,.atlas-canvas > svg[data-kind],figure.diagram > svg,figure.study-art > .rw-transcript,figure.experiment > svg,figure.result-chart > svg,.reader-lab svg.lab-stage,figure > svg:has(#axis),figure > video:not([data-preview])';
+await prepare(episode);
 const sources = [...document.querySelectorAll(selector)];
 const active = new Set(),
   entries = new WeakMap();
@@ -93,6 +95,7 @@ function paint(now) {
           draw(k);
         });
       }
+      v.updateBook(engine);
       render(v.draw);
       if (v.saved) {
         v.ctx.save();
@@ -149,6 +152,7 @@ const observe = new IntersectionObserver((records) => {
       v.watch?.disconnect();
       // Hundreds of panels share a book. Release bitmap memory as each panel leaves.
       if (v.canvas) {
+        v.releaseBook();
         v.canvas.width = 1;
         v.canvas.height = 1;
         delete v.host.dataset.ready;
@@ -338,10 +342,14 @@ function mount(v) {
     } else if (v.wave) waves(k, t);
     else if (v.detector) detector(k, v, t);
     else if (v.spin) spin(k, v);
-    else project(k, v);
+    else {
+      v.storyTime = v.moment();
+      if (!v.illustrate || v.game || v.illustrate(k, v, v.storyTime) === false) project(k, v);
+    }
     if (v.spark < 1) burst(k, 0, 0, 1, v.spark, v.accent);
   };
   attach(v);
+  mountFolio(v);
   el.before(host);
   el.classList.add('rw-source');
   el.inert = true;

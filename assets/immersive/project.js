@@ -81,6 +81,25 @@ function symbol(name) {
   symbols.set(name, copy);
   return copy;
 }
+// The picture opens like a pop-up book. Only stage the illustrations whose
+// original motion is too small to see in the strip. Lab measurements, axes,
+// moving trajectories and the final complete diagram keep their coordinates.
+function entrance(v, x, y, node, width, height) {
+  const u = v.storyTime;
+  if (!v.popup || v.saved || v.game || u >= 0.94 || width > 7 || height > 3.5) return 1;
+  let page;
+  const first = v.pair?.dataset.ch === '1' && v.pair.dataset.n === '1';
+  if (y < -1.43 && node.localName === 'text') page = 3;
+  else if (first && v.episode === 2 && v.el.dataset.kind === 'example') {
+    page = (y < 0.12 ? 2 : 0) + (x > -1.05 ? 1 : 0);
+  } else if (first && v.episode === 6 && v.el.dataset.kind === 'example') {
+    page = x > 0 ? 0 : node.localName === 'circle' ? 2 : 1;
+  } else {
+    page = x < -2.18 ? 0 : x < 0.04 ? 1 : x < 2.13 ? 2 : 3;
+  }
+  if (!page) return 1;
+  return Math.max(0, Math.min(1, (u - page * 0.29 + 0.15) / 0.15));
+}
 export function project(k, v, placement) {
   const svg = v.el,
     { width: w, height: h, x: ox, y: oy } = svg.viewBox.baseVal;
@@ -103,10 +122,11 @@ export function project(k, v, placement) {
     const m = node.getScreenCTM();
     if (!m) continue;
     const t = matrix.multiply(m);
+    let lift = 0;
     const point = (x, y) => {
       const a = X(x * t.a + y * t.c + t.e),
         b = Y(x * t.b + y * t.d + t.f);
-      if (!placement) return [a, b];
+      if (!placement) return [a, b + lift];
       const { cx, cy, angle } = placement;
       return [cx + a * Math.cos(angle) - b * Math.sin(angle), cy + a * Math.sin(angle) + b * Math.cos(angle)];
     };
@@ -121,9 +141,17 @@ export function project(k, v, placement) {
     const c = stroke || fill || v.accent;
     const r = Math.max(0.009, Math.min(0.098, parseFloat(css.strokeWidth) * measure * 0.47));
     const box = node.getBBox(),
-      [x, y] = point(box.x + box.width / 2, box.y + box.height / 2);
+      [x, initialY] = point(box.x + box.width / 2, box.y + box.height / 2);
     const width = box.width * measure,
       height = box.height * scale * Math.hypot(t.c, t.d);
+    const f = entrance(v, x, initialY, node, width, height);
+    if (!f) continue;
+    if (f < 1) {
+      lift = -0.72 * (1 - f) ** 2 + 0.13 * Math.sin(Math.PI * f);
+      if (node.localName === 'use' || node.localName === 'rect')
+        k.glow(gold, x, initialY + lift, z + 0.18, 1.65, Math.sin(Math.PI * f) * 0.52);
+    }
+    const y = initialY + lift;
     const angle = (placement?.angle || 0) - Math.atan2(t.b, t.a);
     const animated = !!node.querySelector('animateMotion');
     switch (node.localName) {

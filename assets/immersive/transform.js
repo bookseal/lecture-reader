@@ -89,16 +89,32 @@ const memo = {
     ),
   ],
   draw(k, i, u) {
-    const notes = i ? ['수요일 우산 돌려받음'] : ['월요일 파란 우산', '친구에게 빌려줌', '수요일에 돌려받음'];
+    const notes = ['월요일 파란 우산', '친구에게 빌려줌', '수요일에 돌려받음'];
+    if (i) {
+      const replace = smooth(ramp(u, 0.13, 0.54));
+      notes[0] = replace < 0.5 ? notes[0] : '수요일 우산 돌려받음';
+      notes.length = 1;
+    }
     notes.forEach((s, j) => {
       const x = -3.2 + 0.7 * smooth(ramp(u, 0, 0.5 + j * 0.15)),
         y = i ? 0 : 1.19 - j * 1.18;
       k.box(i ? steel : palette[j], x, y, -0.13, 3.9, 0.94, 0.16);
       for (let n = 0; n < 6; n++) k.ring(white, x - 1.43 + n * 0.57, y + 0.46, 0, 0.095, false, 0, 0.6);
-      caption(k, s, x, y - 0.05, white, 3.84);
+      const writing = i
+        ? Math.abs(1 - 2 * smooth(ramp(u, 0.13, 0.54)))
+        : smooth(ramp(u, 0.13 * j, 0.18 + 0.13 * j));
+      const letters = s.slice(0, Math.ceil(writing * s.length));
+      if (letters) caption(k, letters, x, y - 0.05, white, 3.84);
+      if (!i && j === 0 && u > 0.57)
+        wire(
+          k,
+          gold,
+          [x - 1.42, y - 0.34, 0.18],
+          [x - 1.42 + 2.84 * smooth(ramp(u, 0.57, 0.84)), y - 0.34, 0.18],
+        );
     });
     const x = 2.36,
-      color = i ? steel : '#2883f5';
+      color = i || u < 0.64 ? steel : '#2883f5';
     k.rod(white, x, -1.53, 0, x, 1.64, 0, 0.047);
     for (let j = 0; j < 12; j++) {
       const a = (j * pi) / 12,
@@ -115,7 +131,7 @@ const memo = {
       const a = (pi * j) / 5;
       k.mesh(
         'orb',
-        j % 2 ? color : i ? '#557187' : blue,
+        j % 2 ? color : i || u < 0.64 ? '#557187' : blue,
         x + r * 0.49 * Math.cos(a),
         0.72,
         r * 0.4 * Math.sin(a),
@@ -128,7 +144,7 @@ const memo = {
         -0.47,
       );
     }
-    caption(k, i ? '색은 ?' : '파란 우산', x, -0.34, i ? gold : blue);
+    caption(k, i || u < 0.64 ? '무슨 색?' : '파란 우산', x, -0.34, i || u < 0.64 ? gold : blue);
   },
 };
 
@@ -241,7 +257,7 @@ const scores = {
         k.ring(steel, x, y, 0, 0.37);
         if (n < s) bead(k, c, x, y, 0, 0.32 * smooth(ramp(u, 0.14 * (n + j), 0.4 + 0.14 * (n + j))));
       }
-      caption(k, s + '점', 3.96, y, c);
+      if (u > 0.75 + 0.08 * j) caption(k, s + '점', 3.96, y, c);
     });
   },
 };
@@ -337,7 +353,7 @@ const roles = {
           0.31,
           0.2 * smooth(ramp(u, 0.42 + a * 0.05, 0.8 + a * 0.05)),
         );
-      caption(k, ['질문 Q', '내용 V', '표지 K'][j] + ' = ' + n, x, -1.45, c, 3.06);
+      caption(k, ['질문 Q', '내용 V', '표지 K'][j] + (u > 0.77 ? ' = ' + n : ''), x, -1.45, c, 3.06);
     });
   },
 };
@@ -374,7 +390,7 @@ const mask = {
         if (t > 0.8) caption(k, '미래 칸', x, 0.39, white);
       }
       caption(k, s + '점', x, -1.02, c);
-      caption(k, ((100 * raw[j]) / sum).toFixed(2) + '%', x, -1.7, white);
+      if (u > 0.77) caption(k, ((100 * raw[j]) / sum).toFixed(2) + '%', x, -1.7, white);
     });
   },
 };
@@ -396,7 +412,7 @@ const heads = {
   ],
   draw(k, i, u) {
     const values = [1, 3, 4, 2],
-      p = smooth(ramp(u, 0, 0.67));
+      p = smooth(ramp(u, 0, 2 / 3));
     for (let h = 0; h < 2; h++) {
       const x = h ? 2.72 : -2.72,
         c = h ? gold : mint;
@@ -422,12 +438,15 @@ const heads = {
         }
       }
     });
+    if (i === 0 && u > 2 / 3) {
+      for (const x of [-2.535, 0.845]) k.ring(white, x, -0.96, 0.2, 0.65 * smooth(ramp(u, 2 / 3, 1)), true);
+    }
     if (i === 1 && p === 1)
       for (const x of [-1.29, 1.29]) {
-        bead(k, purple, x, -0.96, 0, 0.54);
+        bead(k, purple, x, -0.96, 0, 0.45 + 0.14 * smooth(ramp(u, 2 / 3, 1)));
         caption(k, '5', x, -0.96);
       }
-    caption(k, ['네 칸 유지', '두 합만 남김', '첫 숫자만 남김'][i], 0, -1.88);
+    if (u > 0.86) caption(k, ['네 칸 유지', '두 합만 남김', '첫 숫자만 남김'][i], 0, -1.88);
   },
 };
 
@@ -460,7 +479,7 @@ const widths = {
           k.box(extra ? pink : palette[layer], x + j * 0.365, y + 0.47 * (1 - t), z, 0.25, 0.32, 0.2);
         }
       }
-      caption(k, i ? '8칸씩 일치' : '8칸 + 남은 4칸', x + 1.91, -1.82, i ? mint : pink, 4.48);
+      if (u > 0.8) caption(k, i ? '8칸씩 일치' : '8칸 + 남은 4칸', x + 1.91, -1.82, i ? mint : pink, 4.48);
     }
   },
 };
@@ -562,7 +581,7 @@ const rowMean = {
       if (u > 0.65) k.rod(c, 1.91, y, 0, 2.22, y, 0, 0.225, true, true);
       k.box(dark, 3.48, y, 0, 2.29, 1.22, 0.76);
       const avg = (nums[0] + nums[1]) / 2;
-      caption(k, '평균 ' + avg, 3.48, y, c, 2.26);
+      if (u > 0.68) caption(k, '평균 ' + avg, 3.48, y, c, 2.26);
       const width = ((2.14 * avg) / 104) * smooth(u);
       k.box(c, 2.41 + width / 2, y - 0.4, 0.42, width, 0.18, 0.09, true);
     }
@@ -604,7 +623,8 @@ const threshold = {
     }
     for (const x of [-1, 0, 1]) {
       const y = Y(f(x));
-      if (u >= (x + 1) / 2) bead(k, c, X(x), y, 0.2, 0.16);
+      if (u < (x + 1) / 2) continue;
+      bead(k, c, X(x), y, 0.2, 0.16);
       caption(
         k,
         x + ' → ' + Number(f(x).toFixed(2)),
@@ -714,7 +734,7 @@ const logits = {
       scores = weights.map((w) => dot(i ? [0, 2] : [2, 1], w));
     for (const [j, score] of scores.entries()) {
       const best = score === Math.max(...scores),
-        c = best ? gold : blue,
+        c = best && u > 0.88 ? gold : blue,
         x = (j - 1) * 3.19;
       const t = smooth(ramp(u, j * 0.11, 0.78 + j * 0.11));
       const h = score * 0.42 * t,
@@ -724,8 +744,8 @@ const logits = {
         k.mesh('disk', c, x, -1.26 + (n + 0.5) * 0.42 * t, 0, 0.82, 0.39 * t, 0.82);
         k.ring(c, x, -1.26 + (n + 1) * 0.42 * t, 0, 0.83, true, pi / 2);
       }
-      if (best) k.glow(c, x, y, 0, 2, 0.8);
-      caption(k, score + '점', x, y + 0.52, c);
+      if (best && u > 0.88) k.glow(c, x, y, 0, 2, 0.8);
+      if (u > 0.76) caption(k, score + '점', x, y + 0.52, c);
       caption(k, ['또', '와서', '그쳐'][j] + '  (' + weights[j].join(', ') + ')', x, -1.95, white, 2.94);
     }
   },

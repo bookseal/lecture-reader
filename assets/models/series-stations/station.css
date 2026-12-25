@@ -49,3 +49,15 @@ button:hover,select:hover { border-color: var(--mint); }
 .model-expanded main { width: 100%; max-width: 1320px; }
 .model-expanded header { margin: .8rem 0; }
 .model-expanded #diagram svg { height: clamp(270px, 52vh, 640px); }
+
+.scene-caption {
+  margin: 0;
+  padding: .8rem 1rem;
+  background: #fff3d7;
+  color: #173344;
+  font-weight: 650;
+}
+.controls button:disabled { opacity: .5; cursor: default; }
+.turns { display: flex; flex-wrap: wrap; gap: .45rem; }
+.stage-line { display: none; }
+.world-theater .world-caption .stage-line { display: block; color: var(--gold); font-size: 1rem; }
