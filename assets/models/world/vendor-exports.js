@@ -4,7 +4,7 @@ export {
   CylinderGeometry, DirectionalLight, DoubleSide, EquirectangularReflectionMapping,
   Float32BufferAttribute, Group, HemisphereLight, InstancedMesh, LatheGeometry, Matrix4,
   PlaneGeometry, Raycaster, MeshBasicMaterial, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, Points, PointsMaterial,
-  Quaternion, RepeatWrapping, SRGBColorSpace, Scene, ShaderMaterial, SphereGeometry,
+  Quaternion, RepeatWrapping, SRGBColorSpace, Scene, ShapeUtils, ShaderMaterial, SphereGeometry,
   Sprite, SpriteMaterial, TextureLoader, TorusGeometry, TubeGeometry, Vector2, Vector3,
   WebGLRenderer
 } from 'three';

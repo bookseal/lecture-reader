@@ -1,0 +1,230 @@
+.rw {
+  display: block;
+  max-width: 100%;
+  background: #091521;
+  color: #edf8fc;
+  border: 1px solid #36516a;
+  border-radius: 12px;
+  overflow: hidden;
+  container-type: inline-size;
+  isolation: isolate;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  text-align: left;
+  margin: 6px 0 10px;
+}
+.rw .rw-view {
+  position: relative;
+  aspect-ratio: 1.92;
+  overflow: hidden;
+}
+.rw .rw-view canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: radial-gradient(ellipse at center, #1a364d, #071522);
+  touch-action: pan-y;
+  cursor: grab;
+}
+.rw .rw-view canvas:active {
+  cursor: grabbing;
+}
+.rw canvas:focus-visible,
+.rw button:focus-visible {
+  outline: 3px solid #ffc269;
+  outline-offset: -3px;
+}
+.rw .rw-badge {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #cbedea;
+  border-radius: 5px;
+  background: #081729d9;
+  padding: 4px 9px;
+  pointer-events: none;
+}
+.rw .rw-badge:before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #75ffe1;
+  box-shadow: 0 0 9px #45ffd4;
+  border-radius: 50%;
+  margin: 0 8px 2px 0;
+}
+.rw .rw-bar,
+.rw label {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-top: 1px solid #23364b;
+}
+.rw .rw-bar button,
+.rw label button {
+  background: #12283b;
+  color: #e5f4ff;
+  border: 1px solid #355068;
+  border-radius: 7px;
+  font:
+    600 13px/1.4 system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  width: auto;
+  min-height: 33px;
+  margin: 0;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.rw .rw-bar button:hover,
+.rw label button:hover {
+  background: #225066;
+}
+.rw button[data-wide] {
+  margin-left: auto;
+  color: #91f6e6;
+}
+.rw .rw-note {
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 0;
+  padding: 6px 14px 12px;
+  color: #d7eaf6;
+}
+.rw label {
+  font-size: 14px;
+  color: #d7ebff;
+  cursor: pointer;
+}
+.rw label input {
+  accent-color: #74ffe0;
+  min-width: 62px;
+  width: 88px;
+  flex: 1;
+}
+.rw output {
+  color: #8df8dc;
+  font-size: 14px;
+  min-width: 42px;
+}
+body .rw + .rw-source:not([hidden]) {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 100% !important;
+  height: auto !important;
+  max-width: 100% !important;
+  left: 0;
+  top: 0;
+  z-index: -1;
+}
+body .rw-source[hidden],
+.rw:has(+ [hidden]),
+.rw-flat > :not(.rw-bar),
+.rw-flat .rw-bar button:not([data-mode]) {
+  display: none !important;
+}
+
+body .motion-panel:has(.rw) {
+  max-width: none;
+  width: 100%;
+}
+body :is(.atlas-canvas, .motion-panel, figure, .reader-lab):has(> .rw) {
+  position: relative;
+  min-width: 0;
+}
+body .atlas-canvas .rw {
+  margin: 0;
+  border-radius: 0;
+}
+body.rw-locked {
+  overflow: hidden;
+}
+body dialog.rw-big[open] {
+  position: fixed !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  z-index: 99999 !important;
+  max-height: none !important;
+  max-width: none !important;
+  width: 100% !important;
+  height: 100dvh !important;
+  box-sizing: border-box;
+  overflow: auto !important;
+  background: #091521 !important;
+  color: #eef9ff !important;
+  padding: 12px !important;
+  border-radius: 0 !important;
+  overscroll-behavior: contain;
+}
+.rw-big .rw {
+  max-width: min(100%, 115vh);
+  margin: auto;
+}
+.rw-big .rw-view {
+  max-height: 62vh;
+}
+.rw-big .motion-panel {
+  margin: auto;
+}
+.rw-big .rw canvas {
+  touch-action: none;
+}
+@container (max-width:390px) {
+  .rw .rw-bar {
+    padding: 5px;
+    gap: 4px;
+  }
+  .rw .rw-bar button {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  .rw .rw-badge {
+    font-size: 10px;
+    top: 4px;
+    left: 5px;
+    padding: 2px 4px;
+  }
+  .rw .rw-view {
+    aspect-ratio: 1.72;
+  }
+}
+
+.rw button:is([data-in], [data-out]) {
+  min-width: 32px;
+  font-size: 16px;
+  padding: 4px;
+}
+.rw-big > figure,
+.rw-big > .reader-lab {
+  max-width: min(100%, 116vh) !important;
+  margin: 0 auto !important;
+}
+.rw-big::backdrop {
+  background: #071521;
+}
+.rw-big .rw-view {
+  margin-inline: auto;
+}
+
+.rw-big .rw button[data-wide] {
+  background: #204e59;
+}
+
+/* The 2D player remains the time source. Keep hidden diagrams inside their own frame. */
+body .rw + .rw-source:not([hidden]) {
+  max-height: 100% !important;
+}
+body :is(.lab-visual, .atlas-canvas):has(> .rw) {
+  position: relative;
+}
+.rw-big .rw-view {
+  width: min(100%, 119vh);
+}
