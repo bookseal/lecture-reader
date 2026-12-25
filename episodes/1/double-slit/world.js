@@ -32,7 +32,10 @@ for(const [key,name,unit,min,max,step,value] of controls){
   };
 }
 function defaults(){
-  for(const [key,,,,,,value] of controls)state[key]=value;
+  for(const [key,,,,,,value] of controls){
+    state[key]=value;
+    $(key).value=value;
+  }
   state.wavelength=540;state.separation=.30;state.mode='both';
   $('wavelength').value=540;$('separation').value=.30;
 }
@@ -82,9 +85,10 @@ function updateStatus(){
  $('mode-note').textContent=notes[state.mode];$('w-value').textContent=state.wavelength+' nm';$('d-value').textContent=state.separation.toFixed(2)+' mm';
  const spacing=(state.wavelength*1e-9*state.lengthM/(state.separation*.001)*1000).toFixed(2);
  $('spacing').textContent=state.mode==='both'&&state.visibility>0?'밝은 줄 사이의 예상 간격 ≈ '+spacing+' mm':'현재 조건에서는 이중슬릿 간섭 줄무늬가 나타나지 않습니다.';
- $('wave').checked=state.wave;
+ // Taking control during a tour updates status before the input handler runs.
+ // Only write to the controls on initialization and explicit resets.
  for(const [key,,unit] of controls){
-   $(key).value=state[key];$(key).previousElementSibling.value=state[key]+' '+unit;
+   $(key).previousElementSibling.value=state[key]+' '+unit;
    $(key).disabled=['offset','visibility'].includes(key)&&state.mode!=='both';
  }
  const count=state.hits.reduce((sum,[u])=>sum+Number(Math.abs(15*u-state.probe)<=.5),0);
@@ -165,7 +169,7 @@ function loop(now){
  frame=requestAnimationFrame(loop);
 }
 document.addEventListener('visibilitychange',()=>{lastFrame=0;if(document.hidden)cancelAnimationFrame(frame);else{dirty=true;frame=requestAnimationFrame(loop)}});
-view('bench',true);updateStatus();frame=requestAnimationFrame(loop);
+$('wave').checked=state.wave;view('bench',true);updateStatus();frame=requestAnimationFrame(loop);
 
 startTour({
   stage: document.querySelector('.viewport'),
