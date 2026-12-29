@@ -1,5 +1,6 @@
 import { parts } from './curriculum.js';
 import { readings, questions, experiments } from './content.js';
+import { arrange, mountQuiz } from './quiz.js';
 import { createProgress } from './progress.js';
 
 const $ = (s) => document.querySelector(s);
@@ -33,15 +34,24 @@ const esc = (s) =>
     .replaceAll('"', '&quot;');
 const two = (n) => String(n).padStart(2, '0');
 const time = (n) => Math.floor(n / 60) + ':' + two(n % 60);
+const quizzes = arrange(ids, questions);
+let reportAnswers;
 const progress = createProgress(ids, update);
 function update() {
   const { completed, lessons: marks, sync, last } = progress.state();
+  reportAnswers?.(marks);
   $('#sync').textContent = sync;
   for (const el of document.querySelectorAll('[data-count]')) el.textContent = completed;
   for (const el of document.querySelectorAll('progress')) el.value = completed;
   for (const el of document.querySelectorAll('[data-mark]')) {
     const id = el.dataset.mark;
-    el.textContent = marks[id].done ? '완료' : readings[id] ? '읽기' : '준비 중';
+    el.textContent = marks[id].done
+      ? '완료'
+      : quizzes[id]
+        ? '정답 ' + marks[id].correct.length + '/3'
+        : readings[id]
+          ? '읽기'
+          : '준비 중';
   }
   const link = $('#continue');
   if (link) {
@@ -161,12 +171,17 @@ function project() {
  <p class="pending">모델 실험실과 Python 노트북, 졸업 프로젝트는 준비 중입니다.</p></article>`;
 }
 function route() {
-  const key = location.hash.slice(1);
+  const [key, anchor] = location.hash.slice(1).split('/');
+  reportAnswers = null;
   const l = byId.get(key);
   document.title = (l?.title || 'LLM을 처음부터 직접 만들어 보기') + ' · Reader';
   const partLink = /^part-[1-4]$/.test(key);
   if (l) progress.visit(l.id);
   panel.innerHTML = l ? lesson(l) : key === 'review' ? review() : key === 'model' ? project() : home();
+  if (l && quizzes[key]) {
+    const render = mountQuiz($('article'), key, quizzes[key], readings[key], progress);
+    reportAnswers = (marks) => render(marks[key]);
+  }
   if ($('#expand')) {
     const exp = $('#expand');
     const modules = [...panel.querySelectorAll('.module')];
@@ -192,10 +207,11 @@ function route() {
     search.oninput();
   }
   update();
-  const target = partLink ? document.getElementById(key) : l ? $('article') : panel;
+  const passage = l && /^text-\d+$/.test(anchor) && document.getElementById(anchor);
+  const target = passage || (partLink ? document.getElementById(key) : l ? $('article') : panel);
   target.tabIndex = -1;
   target.focus({ preventScroll: true });
-  if (partLink) target.scrollIntoView({ block: 'start' });
+  if (partLink || passage) target.scrollIntoView({ block: 'start' });
   else window.scrollTo(0, 0);
 }
 $('.skip').onclick = (event) => {

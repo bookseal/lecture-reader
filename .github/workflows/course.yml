@@ -22,6 +22,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts
+      - run: python3 scripts/version_course.py --check
       - run: node --test tests/course-*.test.mjs
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - name: Desktop and mobile
@@ -30,3 +31,4 @@ jobs:
         run: |
           python3 -m http.server 18541 --bind 127.0.0.1 >/dev/null 2>&1 &
           node scripts/check_course.cjs
+          node scripts/check_course_quiz.cjs
