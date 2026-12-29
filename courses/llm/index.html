@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>LLM을 처음부터 직접 만들어 보기 · Reader</title>
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('reader-course-theme') || '';
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="./course.css" />
+  </head>
+  <body>
+    <a class="skip" href="#content">본문으로 건너뛰기</a>
+    <main>
+      <header class="mast">
+        <a class="logo" href="../../" aria-label="Reader 홈"
+          ><svg aria-hidden="true" viewBox="0 0 36 36" width="32" height="32">
+            <path fill="currentColor" d="M1 3q10 0 15 5v25Q11 28 1 28zm34 0q-10 0-15 5v25q5-5 15-5z" /></svg
+          >Reader</a
+        >
+        <a class="crumb" href="#home">LLM 입문</a>
+        <button id="theme" type="button">테마 변경</button>
+      </header>
+      <div id="content" tabindex="-1"><p>수업 목록을 불러오고 있습니다.</p></div>
+      <noscript
+        >이 과정의 목차와 실험에는 자바스크립트가 필요합니다.
+        <a href="../../episodes/14/">원본 강의 읽기</a></noscript
+      >
+      <footer>
+        <a href="../../">Reader 전체 강의</a><span id="sync"></span><a href="#review">제작 현황</a>
+      </footer>
+    </main>
+    <script src="../../assets/reading-account.js"></script>
+    <script type="module" src="./course.js"></script>
+  </body>
+</html>

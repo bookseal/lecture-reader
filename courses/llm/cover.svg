@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 356">
+<defs>
+ <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1" fill="#799aff" opacity=".46"/></pattern>
+ <linearGradient id="ink" x2=".75" y2="1"><stop stop-color="#719bff"/><stop offset=".6" stop-color="#3d61ed"/><stop offset="1" stop-color="#133198"/></linearGradient>
+ <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fffef5"/><stop offset=".6" stop-color="#f1e6d6"/><stop offset="1" stop-color="#b9a99a"/></linearGradient>
+ <linearGradient id="rim"><stop stop-color="#96a9df"/><stop offset=".5" stop-color="#e8f2ff"/><stop offset="1" stop-color="#6a86bf"/></linearGradient>
+ <g id="key"><rect y="6" width="48" height="42" rx="9" fill="#7081ad"/><rect width="48" height="42" rx="9" fill="#eef4ff" stroke="#fff"/><path d="M10 32h27" stroke="#b2c4e4" stroke-width="2"/></g>
+ <g id="tooth"><path d="M0 0v17" stroke="#172961" stroke-width="5" stroke-linecap="round"/><circle r="3" cy="6" fill="#8ddfff"/></g>
+</defs>
+<path fill="url(#dots)" d="M11 12h499v332H11z"/>
+<g transform="translate(22 10) rotate(-9 252 174)" stroke-linejoin="round">
+ <ellipse cx="246" cy="286" rx="189" ry="35" fill="#061431" opacity=".5"/>
+ <path d="M159 118V29q0-19 16-19h197q-22 3-22 24v91" fill="url(#paper)"/>
+ <path d="M350 40q0-30 22-30t21 30z" fill="#a5b8e5"/>
+ <g fill="#1d316d" font-family="system-ui,sans-serif" font-weight="bold" font-size="26"><text x="187" y="50">오늘 비가</text><text x="187" y="84">와서</text></g>
+ <path d="M251 83h68" stroke="#dc6829" stroke-width="4" stroke-dasharray="7 4"/>
+ <rect x="80" y="97" width="341" height="31" rx="14" fill="url(#rim)" stroke="#172a62" stroke-width="4"/>
+ <rect x="114" y="91" width="268" height="41" rx="14" fill="#142858" stroke="#91acff" stroke-width="3"/>
+ <path d="M136 103h216" stroke="#546c9f" stroke-width="4" stroke-linecap="round"/>
+ <rect x="94" y="85" width="26" height="56" rx="10" fill="#fd9b4b"/><rect x="381" y="85" width="22" height="56" rx="9" fill="#ffb455"/>
+ <path d="M89 152l34-30h249l44 37 15 104q-2 39-35 39H111q-38 0-36-39z" fill="#152d7c" stroke="#0e2351" stroke-width="4"/>
+ <path d="M92 148q6-24 28-24h254q30 0 34 29l21 97q6 27-29 27H106q-36 0-30-30z" fill="url(#ink)" stroke="#91b4ff" stroke-width="2"/>
+ <rect x="125" y="138" width="249" height="41" rx="16" fill="#0b1c47" stroke="#88b6ff" stroke-width="3"/>
+ <g transform="translate(146 150)"><use href="#tooth"/><use href="#tooth" x="14"/><use href="#tooth" x="28"/><use href="#tooth" x="42"/><use href="#tooth" x="56"/><use href="#tooth" x="70"/><use href="#tooth" x="84"/><use href="#tooth" x="98"/><use href="#tooth" x="112"/><use href="#tooth" x="126"/><use href="#tooth" x="140"/><use href="#tooth" x="154"/><use href="#tooth" x="168"/><use href="#tooth" x="182"/><use href="#tooth" x="196"/><use href="#tooth" x="210"/></g>
+ <rect x="213" y="131" width="42" height="52" rx="8" fill="#fbaa53"/><rect x="223" y="144" width="22" height="24" rx="4" fill="#944428"/>
+ <g transform="translate(110 196)"><use href="#key"/><use href="#key" x="57"/><use href="#key" x="114"/><use href="#key" x="171"/>
+ <rect x="228" y="6" width="56" height="42" rx="9" fill="#913e19"/><rect x="228" width="56" height="42" rx="9" fill="#ffab59"/>
+ <path d="M241 21h28m-10-10 10 10-10 10" fill="none" stroke="#1d2350" stroke-width="4"/>
+ <g text-anchor="middle" fill="#203472" font-family="system-ui,sans-serif" font-size="20" font-weight="bold"><text x="24" y="25">우</text><text x="81" y="25">산</text><text x="138" y="25">을</text><text x="195" y="25">?</text></g></g>
+ <path d="M177 259h142" stroke="#abc7ff" stroke-width="7" stroke-linecap="round"/>
+</g>
+</svg>

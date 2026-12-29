@@ -1,0 +1,30 @@
+# LLM을 처음부터 직접 만들어 보기
+
+[상위 이슈 #8](https://github.com/bookseal/lecture-reader/issues/8) · [검수 화면](https://reader.physical-spark.com/courses/llm/#review) · [집필과 검수 기준](EDITORIAL.md)
+
+완성 전에는 직접 주소로만 검수합니다. Reader 홈과 검색 목록에는 추가하지 않습니다. 기존 에피소드 HTML은 원본으로 유지합니다.
+
+## 집필 순서
+
+1. curriculum.js의 고정 ID, 제목, 학습 목표, 선수 수업과 source를 확인합니다. 영상의 seconds는 그 영상 안에서 잰 초입니다.
+2. readings/01.js부터 10.js까지 모듈별로 작성합니다. 각 파일의 기본 내보내기는 수업 ID를 키로 하는 객체입니다. 값은 소제목 title과 문단 배열 paragraphs가 있는 구역의 배열입니다. HTML 없이 텍스트로 씁니다. 초보자와 기술 검수자가 확인한 모듈만 content.js에 등록합니다. PR에 지적과 조치, 재검토 결과를 남깁니다.
+3. 74개 본문을 모두 검수한 뒤에 퀴즈를 등록합니다. 222문항과 보기별 해설 888개를 검수한 뒤에 실험과 모델을 제작합니다. 전체 경로를 별도 검증한 뒤 정식 공개합니다.
+
+## 진도와 기록
+
+진도 키는 course-llm-v1입니다. 비로그인 상태에서는 브라우저에 저장합니다. 로그인한 사용자는 Reader 계정의 진도를 사용합니다. 두 저장소를 자동 합산하지 않습니다. 각 수업의 정답 세 개와 실험 성공 기록은 한 번 얻으면 유지합니다. 읽은 위치는 완료 판정에 쓰지 않습니다. 계정의 서버 기록에 모델 학습 자료나 가중치를 보내지 않습니다.
+
+## 검증
+
+저장소 루트에서 아래 명령을 실행합니다. 로컬 서버를 실행한 상태로 다른 터미널에서 마지막 명령을 실행합니다.
+
+```sh
+npm ci --ignore-scripts
+node --test tests/course-*.test.mjs
+npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+npx playwright install chromium
+python3 -m http.server 18541 --bind 127.0.0.1
+node scripts/check_course.cjs
+```
+
+설치된 Chrome을 쓰려면 환경 변수 CHANNEL에 chrome을 지정합니다. BASE로 배포 출처를 바꿀 수 있습니다. CAPTURE에 존재하는 폴더 경로를 지정하면 검수 화면을 저장합니다. 로컬 정적 서버에서는 실제 계정 API를 사용할 수 없습니다.

@@ -1,0 +1,32 @@
+name: Reader course
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'courses/**'
+      - 'functions/**'
+      - 'assets/reading-account.js'
+      - 'scripts/*course*'
+      - 'scripts/sync_reading_progress.py'
+      - 'tests/course-*'
+      - '.github/workflows/course.yml'
+permissions:
+  contents: read
+jobs:
+  course:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/course-*.test.mjs
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - name: Desktop and mobile
+        env:
+          CHANNEL: chrome
+        run: |
+          python3 -m http.server 18541 --bind 127.0.0.1 >/dev/null 2>&1 &
+          node scripts/check_course.cjs
