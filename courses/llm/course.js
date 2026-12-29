@@ -1,3 +1,4 @@
+import { mountLab } from './labs/play.js';
 import { modelWorkshop, showModelSummary } from './workshop.js';
 import { parts } from './curriculum.js';
 import { readings, questions, experiments } from './content.js';
@@ -36,11 +37,12 @@ const esc = (s) =>
 const two = (n) => String(n).padStart(2, '0');
 const time = (n) => Math.floor(n / 60) + ':' + two(n % 60);
 const quizzes = arrange(ids, questions);
-let reportAnswers;
+let reportAnswers, reportLab;
 const progress = createProgress(ids, update);
 function update() {
   const { completed, lessons: marks, sync, last } = progress.state();
   reportAnswers?.(marks);
+  reportLab?.();
   $('#sync').textContent = sync;
   for (const el of document.querySelectorAll('[data-count]')) el.textContent = completed;
   for (const el of document.querySelectorAll('.meter progress')) el.value = completed;
@@ -168,6 +170,7 @@ function review() {
 function route() {
   const [key, anchor] = location.hash.slice(1).split('/');
   reportAnswers = null;
+  reportLab = null;
   const l = byId.get(key);
   document.title = (l?.title || 'LLM을 처음부터 직접 만들어 보기') + ' · Reader';
   const partLink = /^part-[1-4]$/.test(key);
@@ -179,6 +182,7 @@ function route() {
     const render = mountQuiz($('article'), key, quizzes[key], readings[key], progress);
     reportAnswers = (marks) => render(marks[key]);
   }
+  if (l && experiments[key]) reportLab = mountLab($('article'), key, experiments[key], progress);
   if ($('#expand')) {
     const exp = $('#expand');
     const modules = [...panel.querySelectorAll('.module')];

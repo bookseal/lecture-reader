@@ -25,6 +25,7 @@ def render(html):
     if n != 1:
         raise ValueError('Expected one course import map')
     html = re.sub(r'\./workshop\.css(?:\?v=[a-f0-9]+)?', version(ROOT / 'workshop.css'), html)
+    html = re.sub(r'\./labs/bench\.css(?:\?v=[a-f0-9]+)?', version(ROOT / 'labs' / 'bench.css'), html)
     return re.sub(r'\./course\.css(?:\?v=[a-f0-9]+)?', version(ROOT / 'course.css'), html)
 
 
