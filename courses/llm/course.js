@@ -148,7 +148,7 @@ function gallery() {
 }
 function home() {
   return `<div class="hero">
- <div><div class="eyebrow">언어 모델 입문　 /　제작 중</div>
+ <div><div class="eyebrow">언어 모델 입문　 /　74강</div>
  <h1>LLM을 처음부터<br>직접 만들어 보기</h1>
  <p>휴대폰에 ‘오늘 비가’라고 쓰자 ‘와서’가 추천어로 떴습니다. 이렇게 앞말을 보고 다음 말을 예상하는 프로그램을 언어 모델이라고 합니다. 대규모 언어 모델을 줄여 LLM이라고 부릅니다. 여기서는 내 문장으로 작은 모델을 만들어 봅니다.</p>
  <a class="start" id="continue" href="#01-01">첫 수업 살펴보기 →</a></div>
@@ -192,7 +192,7 @@ function lesson(l) {
  </nav></article></div>`;
 }
 function review() {
-  return `<a class="back" href="#home">← 코스 홈</a><h1>제작 현황</h1>
+  return `<a class="back" href="#home">← 코스 홈</a><h1>전체 수업 찾기</h1>
  <p>본문 ${Object.keys(readings).length}/74　 퀴즈 ${Object.values(questions).flat().length}/222　 실험 ${Object.keys(experiments).length}/74</p>
  <label for="query">수업 번호나 제목으로 찾기</label>
  <input id="query" type="search" placeholder="예시　은행" autocomplete="off">

@@ -38,6 +38,28 @@
 
     .book:hover h3, .book:focus-visible h3 { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px }
     @media(max-width: 520px) { .book { align-items: start } }
+    .course-card {
+      display: grid;
+      grid-template-columns: 1fr min(36%, 310px);
+      align-items: center;
+      gap: 1rem;
+      padding: clamp(20px, 4vw, 36px);
+      background: radial-gradient(ellipse at 84% 52%, #29488e, transparent 51%), #102750;
+      border-radius: 18px;
+      color: #fff;
+      text-decoration: none;
+      overflow: hidden;
+    }
+    .course-card h3 { margin: .3em 0; font-size: clamp(1.45rem, 3.3vw, 2rem); line-height: 1.25 }
+    .course-card .eyebrow { font-size: .85rem; font-weight: 650; color: #c4d6ff }
+    .course-card p { margin: .6em 0; color: #e3ecff }
+    .course-card span:last-child { display: inline-block; color: #ffca7a; font-weight: bold; padding-top: 8px }
+    .course-card:hover h3, .course-card:focus-visible h3 { text-decoration: underline; text-underline-offset: .2em }
+    .course-card img { width: 100%; height: auto }
+    @media(max-width: 580px) {
+      .course-card { grid-template-columns: 1fr }
+      .course-card img { width: min(80%, 220px); margin: auto; grid-row: 1 }
+    }
   </style>
 </head>
 <body>
@@ -48,6 +70,18 @@
       <p class="project-source"><a href="https://github.com/bookseal/lecture-reader">GitHub · bookseal/lecture-reader</a><br>
         강의마다 독립된 HTML 문서를 두고, GitHub <code>main</code> 브랜치에 변경 사항이 올라오면 Cloudflare Pages가 사이트에 자동으로 배포합니다.</p>
     </header>
+    <section aria-labelledby="courses">
+      <h2 id="courses">코스</h2>
+      <a class="course-card" href="courses/llm/" aria-labelledby="course-name">
+        <div>
+          <span class="eyebrow">언어 모델 입문　·　74강</span>
+          <h3 id="course-name">LLM을 처음부터 직접 만들어 보기</h3>
+          <p>휴대폰에 뜨는 추천어에서 시작합니다. 글을 자르고 다음 말을 맞히는 연습을 시켜, 내 문장으로 작은 GPT를 훈련해 보세요.</p>
+          <span>코스 살펴보기 →</span>
+        </div>
+        <img src="courses/llm/cover.svg" width="520" height="356" alt="">
+      </a>
+    </section>
     <section aria-labelledby="catalog">
       <h2 id="catalog">강의 목록 <small>전체 13편</small></h2>
       <ul>

@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'courses/**'
+      - 'index.html'
       - 'functions/**'
       - 'assets/reading-account.js'
       - 'scripts/*course*'
@@ -31,6 +32,7 @@ jobs:
         run: |
           python3 -m http.server 18541 --bind 127.0.0.1 >/dev/null 2>&1 &
           node scripts/check_course.cjs
+          node scripts/check_course_catalog.cjs
           node scripts/check_course_quiz.cjs
           node scripts/check_course_model.cjs
           node scripts/check_course_labs.cjs
