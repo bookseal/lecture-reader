@@ -2,7 +2,7 @@
 
 [상위 이슈 #8](https://github.com/bookseal/lecture-reader/issues/8) · [검수 화면](https://reader.physical-spark.com/courses/llm/#review) · [집필과 검수 기준](EDITORIAL.md)
 
-완성 전에는 직접 주소로만 검수합니다. Reader 홈과 검색 목록에는 추가하지 않습니다. 기존 에피소드 HTML은 원본으로 유지합니다.
+Reader 홈의 코스 영역과 /courses/llm/에서 접근합니다. 기존 에피소드 HTML은 원본으로 유지합니다.
 
 ## 집필 순서
 
