@@ -5,7 +5,8 @@ import m04 from './readings/04.js';
 import m05 from './readings/05.js';
 import m06 from './readings/06.js';
 import m07 from './readings/07.js';
+import m08 from './readings/08.js';
 
-export const readings = { ...m01, ...m02, ...m03, ...m04, ...m05, ...m06, ...m07 };
+export const readings = { ...m01, ...m02, ...m03, ...m04, ...m05, ...m06, ...m07, ...m08 };
 export const questions = {};
 export const experiments = {};
