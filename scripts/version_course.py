@@ -24,6 +24,7 @@ def render(html):
     html, n = re.subn(r'<script type="importmap">.*?</script>', script, html, flags=re.S)
     if n != 1:
         raise ValueError('Expected one course import map')
+    html = re.sub(r'\./workshop\.css(?:\?v=[a-f0-9]+)?', version(ROOT / 'workshop.css'), html)
     return re.sub(r'\./course\.css(?:\?v=[a-f0-9]+)?', version(ROOT / 'course.css'), html)
 
 

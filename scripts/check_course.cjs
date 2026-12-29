@@ -55,7 +55,7 @@ async function check(browser, width) {
     if (hash === ids[36]) await shot('middle');
   }
   await page.click('.pagination a:last-child');
-  await page.waitForSelector('.project');
+  await page.waitForSelector('.workshop');
   await fit();
   await page.click('footer a[href="#review"]');
   await page.fill('#query', '10-07');
