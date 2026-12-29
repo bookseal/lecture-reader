@@ -30,5 +30,6 @@ import lab03 from './labs/03.js';
 import lab04 from './labs/04.js';
 import lab05 from './labs/05.js';
 import lab06 from './labs/06.js';
+import lab07 from './labs/07.js';
 
-export const experiments = { ...lab01, ...lab02, ...lab03, ...lab04, ...lab05, ...lab06 };
+export const experiments = { ...lab01, ...lab02, ...lab03, ...lab04, ...lab05, ...lab06, ...lab07 };
