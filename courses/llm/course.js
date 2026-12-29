@@ -1,3 +1,4 @@
+import { modelWorkshop, showModelSummary } from './workshop.js';
 import { parts } from './curriculum.js';
 import { readings, questions, experiments } from './content.js';
 import { arrange, mountQuiz } from './quiz.js';
@@ -42,7 +43,7 @@ function update() {
   reportAnswers?.(marks);
   $('#sync').textContent = sync;
   for (const el of document.querySelectorAll('[data-count]')) el.textContent = completed;
-  for (const el of document.querySelectorAll('progress')) el.value = completed;
+  for (const el of document.querySelectorAll('.meter progress')) el.value = completed;
   for (const el of document.querySelectorAll('[data-mark]')) {
     const id = el.dataset.mark;
     el.textContent = marks[id].done
@@ -124,7 +125,7 @@ function home() {
  <aside><h2>나의 학습</h2>${courseTitle()}
  <p>각 수업에서 퀴즈 세 문제를 맞히고 실험에 성공하면 한 강을 마칩니다.</p>
  <nav aria-label="파트 바로가기">${parts.map((p) => '<a href="#part-' + p.id + '"><b>' + two(p.id) + '</b> ' + esc(p.title) + '</a>').join('')}</nav>
- <a href="#model" class="model-link">나의 언어 모델 ↗</a>
+ <a href="#model" class="model-link">나의 언어 모델 · 훈련과 졸업 실험 →</a><p class="note" data-model-summary></p>
  </aside>
  <div><div class="maphead"><h2>전체 수업</h2><button id="expand" type="button">모두 펼치기</button></div>
  <p class="note">4개 파트 · 10개 모듈 · 74강 모두 필수<br>준비 중인 수업도 학습 목표와 원본 강의를 볼 수 있습니다.</p>
@@ -164,12 +165,6 @@ function review() {
  <p role="status" id="hits"></p>
  <div id="review-list"></div>`;
 }
-function project() {
-  return `<article class="project"><a class="back" href="#home">← 코스 홈</a><h1>나의 언어 모델</h1>
- <p>수업에서 직접 만든 문장으로 작은 GPT를 훈련하고, 처음 보는 문장에 어떤 말을 이어 쓰는지 확인합니다.</p>${courseTitle()}
- <ol>${['문장과 토큰 사전 만들기', '다음 말의 점수를 계산하는 부품 조립하기', '예문으로 학습시키고 결과 비교하기', '새 질문으로 모델 평가하기'].map((t, i) => '<li><a href="#part-' + (i + 1) + '">' + t + '</a></li>').join('')}</ol>
- <p class="pending">모델 실험실과 Python 노트북, 졸업 프로젝트는 준비 중입니다.</p></article>`;
-}
 function route() {
   const [key, anchor] = location.hash.slice(1).split('/');
   reportAnswers = null;
@@ -177,7 +172,9 @@ function route() {
   document.title = (l?.title || 'LLM을 처음부터 직접 만들어 보기') + ' · Reader';
   const partLink = /^part-[1-4]$/.test(key);
   if (l) progress.visit(l.id);
-  panel.innerHTML = l ? lesson(l) : key === 'review' ? review() : key === 'model' ? project() : home();
+  panel.innerHTML = l ? lesson(l) : key === 'review' ? review() : key === 'model' ? '' : home();
+  if (key === 'model') panel.append(modelWorkshop());
+  if ($('[data-model-summary]')) showModelSummary();
   if (l && quizzes[key]) {
     const render = mountQuiz($('article'), key, quizzes[key], readings[key], progress);
     reportAnswers = (marks) => render(marks[key]);

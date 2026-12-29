@@ -32,3 +32,14 @@ jobs:
           python3 -m http.server 18541 --bind 127.0.0.1 >/dev/null 2>&1 &
           node scripts/check_course.cjs
           node scripts/check_course_quiz.cjs
+          node scripts/check_course_model.cjs
+      - name: Compare JS and notebook on CPU when model files change
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          if ! git diff --quiet "$BASE_SHA" HEAD -- courses/llm/model tests/course-model-parity.test.mjs; then
+            python -m pip install numpy
+            python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+            READER_TORCH_PYTHON=python node --test tests/course-model-parity.test.mjs
+          fi

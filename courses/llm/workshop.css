@@ -1,0 +1,214 @@
+.workshop {
+  max-width: 48rem;
+  margin: 2rem auto;
+  font-size: 1.06rem;
+  line-height: 1.8;
+}
+.workshop h1 {
+  margin-block: 0.2em 0.5em;
+}
+.workshop .eyebrow {
+  margin-top: 2.5rem;
+}
+.model-strip {
+  background: #10264b;
+  color: #e1eeff;
+  border-radius: 14px;
+  padding: 1rem 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  font-size: 0.94rem;
+}
+.model-strip b {
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: #ffbe72;
+  font-size: 1.2rem;
+}
+.model-unit {
+  padding: clamp(16px, 3vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  margin-block: 1.2rem;
+}
+.model-unit h2 {
+  margin: 0 0 0.65rem;
+  font-size: 1.35rem;
+}
+.model-unit label {
+  font-size: 0.98rem;
+  font-weight: 620;
+  display: block;
+  min-width: 0;
+}
+.model-unit textarea,
+.model-unit select,
+.model-unit input:not([hidden]) {
+  display: block;
+  width: 100%;
+  font: 400 1rem/1.6 system-ui;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin: 0.4rem 0;
+  padding: 0.6rem;
+  resize: vertical;
+}
+.model-unit small {
+  color: var(--muted);
+}
+.model-unit progress {
+  width: 100%;
+  display: block;
+  height: 0.65rem;
+  margin-top: 1.2rem;
+}
+.model-unit button {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  min-height: 3rem;
+  font-weight: 600;
+}
+.model-unit button[disabled] {
+  cursor: default;
+  opacity: 0.58;
+}
+.model-unit button.primary {
+  background: #254ac7;
+  color: white;
+  border-color: #254ac7;
+}
+.model-unit fieldset {
+  margin: 1rem 0;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.model-unit .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.settings,
+.model-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  margin-top: 0.85rem;
+}
+.model-pair > div {
+  background: var(--bg);
+  padding: 1rem;
+  border-radius: 10px;
+}
+.model-pair > div + div {
+  background: var(--tint);
+  color: var(--blue);
+}
+.model-pair strong,
+.model-pair output {
+  display: block;
+  font: 600 1.5rem/1.6 system-ui;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: pre-wrap;
+}
+#model-error {
+  color: light-dark(#9c3318, #ffae9f);
+}
+#worker-state,
+#files-status,
+#trials {
+  font-size: 0.95rem;
+}
+#lexicon {
+  columns: 3;
+  list-style: decimal inside;
+  padding: 0;
+  max-height: 20rem;
+  overflow: auto;
+  column-fill: balance;
+}
+#lexicon li {
+  break-inside: avoid;
+}
+#candidates > div {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 5em;
+  align-items: center;
+  gap: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+#candidates meter {
+  width: 100%;
+}
+#candidates span {
+  text-align: right;
+}
+#trials code {
+  display: block;
+  background: var(--tint);
+  border-radius: 0.5em;
+  padding: 0.8em;
+  white-space: pre-wrap;
+}
+@media (max-width: 600px) {
+  #lexicon {
+    columns: 2;
+  }
+  .model-unit .actions button {
+    flex: 1 0 42%;
+  }
+  .workshop h1 {
+    font-size: 1.8rem;
+  }
+}
+.workshop h3 {
+  margin-block: 1.25rem 0.6rem;
+}
+#simpler summary {
+  cursor: pointer;
+  line-height: 1.6;
+  padding: 0;
+  display: list-item;
+  font-size: 1rem;
+}
+#samples {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#sample-words {
+  max-height: 12rem;
+  overflow: auto;
+}
+.pairs {
+  max-width: 100%;
+  overflow: auto;
+  margin-block: 1rem;
+}
+.pairs table {
+  border-spacing: 4px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pairs td,
+.pairs th {
+  background: var(--tint);
+  min-width: 3.4em;
+  padding: 0.4em;
+  white-space: nowrap;
+  border-radius: 5px;
+}
+.pairs th {
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+}
+.pairs small,
+#samples > small {
+  display: block;
+}
