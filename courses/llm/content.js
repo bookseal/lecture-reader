@@ -13,6 +13,7 @@ export const readings = { ...m01, ...m02, ...m03, ...m04, ...m05, ...m06, ...m07
 
 import q01 from './quizzes/01.js';
 import q02 from './quizzes/02.js';
+import q03 from './quizzes/03.js';
 
-export const questions = { ...q01, ...q02 };
+export const questions = { ...q01, ...q02, ...q03 };
 export const experiments = {};
