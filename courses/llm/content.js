@@ -1,4 +1,5 @@
-// Register a module only when its matching editorial review has finished.
-export const readings = {};
+import m01 from './readings/01.js';
+
+export const readings = { ...m01 };
 export const questions = {};
 export const experiments = {};
