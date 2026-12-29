@@ -1,0 +1,2 @@
+Course sync OK: two contexts, guest & account isolation, HTTP 409, offline queue, reconnect, replay, completion and resume
+SQLite + Pages handlers: full 74/74, all 296 marks, fresh 390px context resume 10-07, diploma OK
