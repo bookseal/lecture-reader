@@ -37,7 +37,7 @@ export function readerDestination(request, value) {
   const origin = new URL(request.url).origin;
   try {
     const next = new URL(value || '/', origin);
-    if (next.origin === origin && /^(?:\/|\/index\.html|\/episodes\/\d+(?:\/(?:index\.html)?)?)$/.test(next.pathname)) {
+    if (next.origin === origin && /^(?:\/|\/index\.html|\/(?:episodes\/\d+|courses\/llm)(?:\/(?:index\.html)?)?)$/.test(next.pathname)) {
       return next.pathname + next.search + next.hash;
     }
   } catch {}
