@@ -43,6 +43,13 @@ function update() {
   const { completed, lessons: marks, sync, last } = progress.state();
   reportAnswers?.(marks);
   reportLab?.();
+  for (const el of document.querySelectorAll('[data-diploma]')) {
+    el.hidden = completed !== ids.length;
+  }
+  for (const el of document.querySelectorAll('[data-practice]')) {
+    const state = marks[el.dataset.practice];
+    el.textContent = state.experiment ? '실험 성공' : '실험하기';
+  }
   $('#sync').textContent = sync;
   for (const el of document.querySelectorAll('[data-count]')) el.textContent = completed;
   for (const el of document.querySelectorAll('.meter progress')) el.value = completed;
@@ -51,7 +58,9 @@ function update() {
     el.textContent = marks[id].done
       ? '완료'
       : quizzes[id]
-        ? '정답 ' + marks[id].correct.length + '/3'
+        ? marks[id].correct.length === 3
+          ? '실험 남음'
+          : '정답 ' + marks[id].correct.length + '/3'
         : readings[id]
           ? '읽기'
           : '준비 중';
@@ -67,7 +76,7 @@ function update() {
   }
 }
 function courseTitle() {
-  return '<div class="meter"><span>완료　<b data-count>0</b> / 74</span><progress value="0" max="74" aria-label="수업 완료 수"></progress></div>';
+  return '<div class="meter"><span>완료　<b data-count>0</b> / 74</span><progress value="0" max="74" aria-label="수업 완료 수"></progress><strong data-diploma hidden role="status">코스 수료 · 74개 실험과 퀴즈 222문제를 모두 마쳤습니다.</strong></div>';
 }
 function entry(l) {
   return (
@@ -115,6 +124,28 @@ function directory() {
     )
     .join('');
 }
+function gallery() {
+  return `<a class="back" href="#home">← 코스 홈</a>
+  <h1>실험실</h1>
+  <p>궁금한 장치를 열어 직접 조작해 보세요. 각 실험에서 무엇을 바꾸고 어떤 결과를 찾을지 안내합니다.</p>
+  <div class="shelves">${parts
+    .map(
+      (part) => `<section><h2>${part.id}부　${esc(part.title)}</h2>
+  ${part.modules
+    .map(
+      (mod) => `<h3>${mod.id}　${esc(mod.title)}</h3>
+  ${mod.lessons
+    .map(
+      ({ id }) => `<a class="row" href="#${id}/lab"><span>${id}</span>
+    <strong>${esc(experiments[id].title)}</strong><small data-practice="${id}"></small></a>`,
+    )
+    .join('')}`,
+    )
+    .join('')}
+  </section>`,
+    )
+    .join('')}</div>`;
+}
 function home() {
   return `<div class="hero">
  <div><div class="eyebrow">언어 모델 입문　 /　제작 중</div>
@@ -127,10 +158,11 @@ function home() {
  <aside><h2>나의 학습</h2>${courseTitle()}
  <p>각 수업에서 퀴즈 세 문제를 맞히고 실험에 성공하면 한 강을 마칩니다.</p>
  <nav aria-label="파트 바로가기">${parts.map((p) => '<a href="#part-' + p.id + '"><b>' + two(p.id) + '</b> ' + esc(p.title) + '</a>').join('')}</nav>
- <a href="#model" class="model-link">나의 언어 모델 · 훈련과 졸업 실험 →</a><p class="note" data-model-summary></p>
+ <a href="#model" class="model-link">나의 언어 모델 훈련하기 →</a><p class="note" data-model-summary></p>
+ <div class="shortcuts"><a href="#labs">실험실</a><a href="#model/python">Python 실습</a><a href="#model/project">졸업 실험</a></div>
  </aside>
  <div><div class="maphead"><h2>전체 수업</h2><button id="expand" type="button">모두 펼치기</button></div>
- <p class="note">4개 파트 · 10개 모듈 · 74강 모두 필수<br>준비 중인 수업도 학습 목표와 원본 강의를 볼 수 있습니다.</p>
+ <p class="note">4개 파트 · 10개 모듈 · 74강 모두 필수<br>원하는 수업부터 열 수 있습니다. 각 수업 끝에서 원본 영상도 이어 보세요.</p>
  ${directory()}</div></div>`;
 }
 function lesson(l) {
@@ -175,7 +207,8 @@ function route() {
   document.title = (l?.title || 'LLM을 처음부터 직접 만들어 보기') + ' · Reader';
   const partLink = /^part-[1-4]$/.test(key);
   if (l) progress.visit(l.id);
-  panel.innerHTML = l ? lesson(l) : key === 'review' ? review() : key === 'model' ? '' : home();
+  panel.innerHTML =
+    key === 'labs' ? gallery() : l ? lesson(l) : key === 'review' ? review() : key === 'model' ? '' : home();
   if (key === 'model') panel.append(modelWorkshop());
   if ($('[data-model-summary]')) showModelSummary();
   if (l && quizzes[key]) {
@@ -209,10 +242,14 @@ function route() {
   }
   update();
   const passage = l && /^text-\d+$/.test(anchor) && document.getElementById(anchor);
-  const target = passage || (partLink ? document.getElementById(key) : l ? $('article') : panel);
+  const destination =
+    (l && anchor === 'lab' && $('.lab')) ||
+    (key === 'model' && ['python', 'project'].includes(anchor) && document.getElementById(anchor));
+  const target =
+    destination || passage || (partLink ? document.getElementById(key) : l ? $('article') : panel);
   target.tabIndex = -1;
   target.focus({ preventScroll: true });
-  if (partLink || passage) target.scrollIntoView({ block: 'start' });
+  if (partLink || passage || destination) target.scrollIntoView({ block: 'start' });
   else window.scrollTo(0, 0);
 }
 $('.skip').onclick = (event) => {

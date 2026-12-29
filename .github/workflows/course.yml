@@ -35,6 +35,9 @@ jobs:
           node scripts/check_course_model.cjs
           node scripts/check_course_labs.cjs
           node scripts/check_course_motion.cjs
+          node scripts/check_course_sync.cjs
+          node scripts/check_course_frames.cjs
+          node scripts/check_course_completion.cjs
       - name: Compare JS and notebook on CPU when model files change
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

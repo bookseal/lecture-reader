@@ -67,7 +67,7 @@ export function modelWorkshop() {
  <div class="model-pair"><div>훈련 전<output id="before-output"></output></div><div>훈련 후<output id="after-output"></output></div></div>
  <h3>첫 조각을 뽑기 전의 후보</h3><small>훈련 후 점수로 구한 확률입니다. 아직 온도를 적용하지 않았습니다.</small><div id="candidates"></div></div>
  </section>
- <section class="model-unit"><h2>3. 졸업 실험</h2>
+ <section id="project" class="model-unit"><h2>3. 졸업 실험</h2>
  <p><a href="#10-07">10-07 안내</a>에 맞춰 처음에는 질문만 넣고, 다음에는 찾은 근거를 질문 위에 붙입니다. 글자 단위로 훈련한 모델이 두 번 다 1등을 세 글자씩 고릅니다. 예상 답은 채점할 때만 씁니다.</p>
  ${['낭독', '그림']
    .map(
@@ -85,7 +85,7 @@ export function modelWorkshop() {
  <p>파일에는 훈련에 쓴 원문과 가중치가 함께 들어갑니다. 훈련 후 입력 칸만 고쳤다면 그 변경은 파일에 들어가지 않습니다. 다른 기기에서는 이 파일을 불러오세요.</p>
  <div class="actions"><button id="download">모델 파일 내보내기</button><button id="upload">모델 불러오기</button><input id="model-file" type="file" accept=".json" hidden><button id="clear">이 기기에서 지우기</button></div>
  <p role="status" id="files-status"></p>
- <h3>Python으로 재현하기</h3>
+ <h3 id="python">Python으로 재현하기</h3>
  <p>선택 실습입니다. 노트북을 내려받아 첫 셀부터 순서대로 실행하세요.</p>
  <a href="./model/tiny-gpt.ipynb" download>PyTorch 노트북 내려받기 ↓</a>
  </section>`;
