@@ -10,5 +10,8 @@ import m09 from './readings/09.js';
 import m10 from './readings/10.js';
 
 export const readings = { ...m01, ...m02, ...m03, ...m04, ...m05, ...m06, ...m07, ...m08, ...m09, ...m10 };
-export const questions = {};
+
+import q01 from './quizzes/01.js';
+
+export const questions = { ...q01 };
 export const experiments = {};

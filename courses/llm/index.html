@@ -10,7 +10,7 @@
         document.documentElement.dataset.theme = localStorage.getItem('reader-course-theme') || '';
       } catch {}
     </script>
-    <link rel="stylesheet" href="./course.css" />
+    <link rel="stylesheet" href="./course.css?v=86285e06c643" />
   </head>
   <body>
     <a class="skip" href="#content">본문으로 건너뛰기</a>
@@ -34,6 +34,30 @@
       </footer>
     </main>
     <script src="../../assets/reading-account.js"></script>
-    <script type="module" src="./course.js"></script>
+    <script type="importmap">
+{
+  "imports": {
+    "./content.js": "./content.js?v=cb57f2658f5c",
+    "./course.js": "./course.js?v=4075f6e0ac78",
+    "./curriculum.js": "./curriculum.js?v=b8fcd1320059",
+    "./progress.js": "./progress.js?v=18f0f60feee1",
+    "./quiz.js": "./quiz.js?v=34367b930d51",
+    "./quizzes/01.js": "./quizzes/01.js?v=3bf8dd86118b",
+    "./readings/01.js": "./readings/01.js?v=e77204169744",
+    "./readings/02.js": "./readings/02.js?v=4b13d768f696",
+    "./readings/03.js": "./readings/03.js?v=e629285d0e1d",
+    "./readings/04.js": "./readings/04.js?v=c52199966382",
+    "./readings/05.js": "./readings/05.js?v=0cceb62a5df0",
+    "./readings/06.js": "./readings/06.js?v=03a7a49d60ea",
+    "./readings/07.js": "./readings/07.js?v=5f4b0a04e3af",
+    "./readings/08.js": "./readings/08.js?v=5634936fadd2",
+    "./readings/09.js": "./readings/09.js?v=3ab53f800d82",
+    "./readings/10.js": "./readings/10.js?v=6b70a0254199"
+  }
+}
+    </script>
+    <script type="module">
+      import './course.js';
+    </script>
   </body>
 </html>
