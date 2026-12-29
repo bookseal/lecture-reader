@@ -27,5 +27,6 @@ export const questions = { ...q01, ...q02, ...q03, ...q04, ...q05, ...q06, ...q0
 import lab01 from './labs/01.js';
 import lab02 from './labs/02.js';
 import lab03 from './labs/03.js';
+import lab04 from './labs/04.js';
 
-export const experiments = { ...lab01, ...lab02, ...lab03 };
+export const experiments = { ...lab01, ...lab02, ...lab03, ...lab04 };
