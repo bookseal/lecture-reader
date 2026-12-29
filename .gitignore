@@ -2,3 +2,5 @@
 /node_modules/
 /.dev.vars
 /.dev.vars.*
+/assets/supabase-reader.js
+/assets/supabase-reader.js.LEGAL.txt
