@@ -16,6 +16,7 @@ import q02 from './quizzes/02.js';
 import q03 from './quizzes/03.js';
 import q04 from './quizzes/04.js';
 import q05 from './quizzes/05.js';
+import q06 from './quizzes/06.js';
 
-export const questions = { ...q01, ...q02, ...q03, ...q04, ...q05 };
+export const questions = { ...q01, ...q02, ...q03, ...q04, ...q05, ...q06 };
 export const experiments = {};
